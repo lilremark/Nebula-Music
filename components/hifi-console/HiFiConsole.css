@@ -159,8 +159,9 @@ html.dark .nebula-next.hifi-shell {
   grid-template-columns: 66px minmax(0, 1fr) 0px;
 }
 
-/* Left Rail — explicitly insulated from legacy next-ui.css .nebula-rail width/media/container rules */
-.nebula-next.hifi-shell .hifi-rail {
+/* Left Rail — explicitly insulated from legacy next-ui.css .nebula-rail and #app-navigation rules */
+.nebula-next.hifi-shell .hifi-rail,
+.nebula-next.hifi-shell #app-navigation.hifi-rail {
   grid-column: 1;
   display: flex !important;
   flex-direction: column;
@@ -170,8 +171,8 @@ html.dark .nebula-next.hifi-shell {
   height: 100%;
   min-height: 0;
   container: none !important;
-  border-right: 0 !important;
-  background: var(--hf-rail);
+  border: 0 !important;
+  background: var(--hf-rail) !important;
   padding: 10px 10px 10px;
   gap: 8px;
   overflow: hidden;
