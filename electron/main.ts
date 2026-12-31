@@ -26,6 +26,7 @@ import { createCommandClient } from '../playback/commandClient';
 import { createStreamProxy } from './streamProxy';
 import { isRendererDocumentUrl, isTrustedRendererFrame, resolveRendererAsset } from './rendererSecurity';
 import { fetchWithTrustedRedirects, UntrustedTargetError } from './trustedFetch';
+import { fetchAllowedPlaylistPage } from './playlistFetch';
 import {
   desktopCommandEnvelopeSchema,
   desktopSnapshotSchema,
@@ -35,7 +36,7 @@ import {
 } from '../playback/desktopProtocol';
 import { DjModelManager } from './aiDj/modelManager';
 import { LocalDjRuntime } from './aiDj/localRuntime';
-import { djPrepareSchema } from './aiDj/localProtocol';
+import { djCurateSchema, djPrepareSchema } from './aiDj/localProtocol';
 import { randomUUID } from 'node:crypto';
 import os from 'node:os';
 import { createCrashReporting, type CrashReporting } from './crashReporting';
@@ -66,7 +67,7 @@ const CSP = [
   "script-src 'self'",
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "font-src 'self' data: https://fonts.gstatic.com",
-  "img-src 'self' data: app://nebula https:",
+  "img-src 'self' data: blob: app://nebula https:",
   "media-src 'self' app://nebula https: blob:",
   "worker-src 'self' blob:",
   "connect-src 'self' app://nebula ws://127.0.0.1:* https:",
@@ -612,6 +613,13 @@ const registerIpc = (): void => {
     }
   });
 
+  handleTrusted(IPC.http.fetchText, async (_event, url: unknown) => {
+    if (typeof url !== 'string') {
+      return { ok: false, status: 400, finalUrl: '', text: '', error: 'Invalid playlist URL.' };
+    }
+    return fetchAllowedPlaylistPage(url, (target, init) => net.fetch(target, init));
+  });
+
   onTrusted(IPC.playback.djEnergy, (event, energy: unknown) => {
     if (event.sender !== mainWindow?.webContents || !miniPlayerWindow?.isVisible()) return;
     if (energy !== 0 && !lastSnapshot?.dj?.playing) return;
@@ -714,6 +722,12 @@ const registerIpc = (): void => {
   handleTrusted(IPC.aiDj.preview, async (event, voice: unknown) => {
     if (event.sender !== mainWindow?.webContents || !['Michael', 'Heart'].includes(String(voice))) throw new Error('Invalid voice preview.');
     return getLocalDj().prepare({ requestId: randomUUID(), sessionId: randomUUID(), tracks: [{ id: 'preview', title: 'your next set', artist: 'Nebula' }], taste: '', welcome: true, voice: voice as 'Michael' | 'Heart' }, true);
+  });
+  handleTrusted(IPC.aiDj.curate, async (event, request: unknown) => {
+    if (event.sender !== mainWindow?.webContents) throw new Error('Unauthorized.');
+    const models = await getDjModels().status();
+    if (!models.ready) return { selectedIds: [], usedModel: false, error: models.error || 'Local AI DJ models not installed.' };
+    return getLocalDj().curateDiscovery(djCurateSchema.parse(request));
   });
   handleTrusted(IPC.aiDj.cancel, async (event) => {
     if (event.sender === mainWindow?.webContents) localDj?.cancel();

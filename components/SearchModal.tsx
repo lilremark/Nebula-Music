@@ -1,5 +1,6 @@
 import React, { useEffect, useState, useRef } from 'react';
 import { useStore } from '../context/Store';
+import { ArtworkImage } from './ArtworkImage';
 import { Search, X, Disc, Mic2, Music, Play, ArrowRight, Command } from 'lucide-react';
 import { ISong, IAlbum, IArtist } from '../types';
 import { ContentModal } from './ContentModal';
@@ -84,7 +85,7 @@ export const SearchModal: React.FC = () => {
     return (
         <ContentModal kind="search" onDismiss={handleClose}>
             {/* Command Palette Modal */}
-            <div role="dialog" aria-modal="true" aria-label="Search music" className="nebula-search-dialog nebula-modal relative w-full max-w-3xl max-h-[85vh] animate-scale-in">
+            <div role="dialog" aria-modal="true" aria-label="Search music" className="nebula-search-dialog nebula-modal relative w-full max-w-3xl max-h-full animate-scale-in">
                 {/* Search Input Header */}
                 <div className="relative flex items-center p-5 border-b border-neutral-200 dark:border-white/10 bg-gradient-to-r from-primary/[0.03] to-secondary/[0.03]">
                     {/* Gradient overlay */}
@@ -156,7 +157,7 @@ export const SearchModal: React.FC = () => {
                                           cursor-pointer group interactive-lift animate-slide-up stagger-${Math.min(index + 1, 8)}`}
                                     >
                                         <div className="w-10 h-10 shrink-0 rounded-full bg-neutral-200 dark:bg-neutral-800 flex items-center justify-center overflow-hidden mr-4 ring-2 ring-transparent group-hover:ring-primary/30 transition-all">
-                                            {artist.coverArt ? <img src={service.getCoverArtUrl(artist.coverArt, 100)} className="w-full h-full object-cover" alt="" /> : <Mic2 className="w-5 h-5 text-neutral-500" />}
+                                            {artist.coverArt ? <ArtworkImage src={service.getCoverArtUrl(artist.coverArt, 100)} fallbackIcon="artist" className="w-full h-full object-cover" alt="" /> : <Mic2 className="w-5 h-5 text-neutral-500" />}
                                         </div>
                                         <span className="font-semibold text-neutral-900 dark:text-white group-hover:text-primary flex-1 transition-colors">{artist.name}</span>
                                         <ArrowRight className="w-4 h-4 text-neutral-500 dark:text-neutral-600 opacity-0 group-hover:opacity-100 -translate-x-2 group-hover:translate-x-0 transition-all" />
@@ -183,7 +184,7 @@ export const SearchModal: React.FC = () => {
                                           cursor-pointer group interactive-lift animate-slide-up stagger-${Math.min(index + 1, 8)}`}
                                     >
                                         <div className="w-10 h-10 shrink-0 rounded-lg bg-neutral-200 dark:bg-neutral-800 overflow-hidden mr-4 ring-2 ring-transparent group-hover:ring-primary/30 transition-all shadow-md">
-                                            <img src={service.getCoverArtUrl(album.coverArt || album.id, 100)} className="w-full h-full object-cover" alt="" />
+                                            <ArtworkImage src={service.getCoverArtUrl(album.coverArt || album.id, 100)} fallbackIcon="disc" className="w-full h-full object-cover" alt="" />
                                         </div>
                                         <div className="flex-1 min-w-0">
                                             <div className="font-semibold text-neutral-900 dark:text-white group-hover:text-primary transition-colors truncate">{album.name}</div>
@@ -213,7 +214,7 @@ export const SearchModal: React.FC = () => {
                                           cursor-pointer group interactive-lift animate-slide-up stagger-${Math.min(index + 1, 8)}`}
                                     >
                                         <div className="w-10 h-10 shrink-0 rounded-lg bg-neutral-200 dark:bg-neutral-800 overflow-hidden mr-4 relative ring-2 ring-transparent group-hover:ring-primary/30 transition-all shadow-xs">
-                                            <img src={service.getCoverArtUrl(song.id, 100)} className="w-full h-full object-cover" alt="" />
+                                            <ArtworkImage src={service.getCoverArtUrl(song.coverArt || song.id, 100)} fallbackIcon="music" className="w-full h-full object-cover" alt="" />
                                             <div className="absolute inset-0 flex items-center justify-center bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity">
                                                 <Play className="w-4 h-4 text-white fill-current" />
                                             </div>

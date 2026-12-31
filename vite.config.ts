@@ -6,6 +6,11 @@ import typegpu from 'unplugin-typegpu/vite';
 
 // https://vitejs.dev/config/
 export default defineConfig({
+  resolve: {
+    alias: {
+      '@': resolve(import.meta.dirname, '.'),
+    },
+  },
   plugins: [typegpu({ include: /components\/vendor\/shadercn\/.*\.[jt]sx?$/ }), react()],
   test: {
     coverage: {

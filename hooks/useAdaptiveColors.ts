@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { usePlatform } from '../platform/PlatformContext';
 
 interface AdaptiveColors {
     primary: string;
@@ -67,10 +68,11 @@ const rgbToHex = (r: number, g: number, b: number): string => {
 };
 
 // Extract dominant colors from image using canvas
-const extractColors = async (imageUrl: string): Promise<AdaptiveColors> => {
+const extractColorsSingle = (imageUrl: string): Promise<AdaptiveColors | null> => {
     return new Promise((resolve) => {
         const img = new Image();
         img.crossOrigin = 'anonymous';
+        img.referrerPolicy = 'no-referrer';
 
         img.onload = () => {
             try {
@@ -145,19 +147,37 @@ const extractColors = async (imageUrl: string): Promise<AdaptiveColors> => {
                 });
             } catch {
                 // Cross-origin artwork can taint the canvas even after it loads.
-                resolve(defaultColors);
+                resolve(null);
             }
         };
 
         img.onerror = () => {
-            resolve(defaultColors);
+            resolve(null);
         };
 
         img.src = imageUrl;
     });
 };
 
+const extractColors = async (
+    imageUrl: string,
+    proxyImageUrl?: (url: string) => string,
+): Promise<AdaptiveColors> => {
+    const direct = await extractColorsSingle(imageUrl);
+    if (direct) return direct;
+    if (proxyImageUrl && /^https?:\/\//i.test(imageUrl)) {
+        const proxied = proxyImageUrl(imageUrl);
+        if (proxied && proxied !== imageUrl) {
+            const retried = await extractColorsSingle(proxied);
+            if (retried) return retried;
+        }
+    }
+    return defaultColors;
+};
+
 export const useAdaptiveColors = (imageUrl: string | undefined) => {
+    const platform = usePlatform();
+    const proxyImageUrl = platform?.proxyImageUrl;
     const [colors, setColors] = useState<AdaptiveColors>(defaultColors);
     const [isLoading, setIsLoading] = useState(false);
     useEffect(() => {
@@ -175,7 +195,7 @@ export const useAdaptiveColors = (imageUrl: string | undefined) => {
             return;
         }
         setIsLoading(true);
-        extractColors(imageUrl).then(extracted => {
+        extractColors(imageUrl, proxyImageUrl).then(extracted => {
             colorCache.set(imageUrl, extracted);
             if (colorCache.size > 128) colorCache.delete(colorCache.keys().next().value!);
             if (!cancelled) {
@@ -184,7 +204,7 @@ export const useAdaptiveColors = (imageUrl: string | undefined) => {
             }
         });
         return () => { cancelled = true; };
-    }, [imageUrl]);
+    }, [imageUrl, proxyImageUrl]);
 
     // Apply colors to CSS custom properties
     useEffect(() => {

@@ -25,6 +25,11 @@ import { usePlatform } from './platform/PlatformContext';
 import { isLocalDjPlatform } from './platform/aiDjAvailability';
 import { NebulaDesignPrototype } from './components/design-prototype/NebulaDesignPrototype';
 import { ViewErrorBoundary } from './components/ViewErrorBoundary';
+import { HiFiConsoleShell } from './components/hifi-console/HiFiConsoleShell';
+
+const CiderConcepts = lazy(() =>
+  import('./components/design-prototype/CiderConcepts').then(module => ({ default: module.CiderConcepts }))
+);
 
 // Keep the playback owner and controls mounted while loading only the view
 // being visited. Library and settings code need not delay first paint.
@@ -77,11 +82,26 @@ export const AppContent: React.FC<{
 
   // Development-only concept lab. It is intentionally isolated from the
   // production app so visual exploration cannot alter playback behavior.
-  const showDesignPrototype = import.meta.env.DEV
-    && new URLSearchParams(window.location.search).get('designPrototype') === '1';
+  const designPrototypeParam = import.meta.env.DEV
+    ? new URLSearchParams(window.location.search).get('designPrototype')
+    : null;
 
-  if (showDesignPrototype) {
+  if (designPrototypeParam === 'cider') {
+    return (
+      <Suspense fallback={<div className="h-screen w-screen bg-[#050507]" />}>
+        <CiderConcepts />
+      </Suspense>
+    );
+  }
+
+  if (designPrototypeParam === '1') {
     return <NebulaDesignPrototype />;
+  }
+
+  // On this design branch, Hi-Fi Console is the active desktop shell unless
+  // the isolated Studio preview explicitly supplies a custom navDrawer.
+  if (Drawer === NavDrawer) {
+    return <HiFiConsoleShell />;
   }
 
   const handleGlobalShortcuts = useCallback((e: KeyboardEvent) => {

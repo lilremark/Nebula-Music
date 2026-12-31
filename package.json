@@ -1,7 +1,7 @@
 {
   "name": "nebula-music",
   "private": true,
-  "version": "3.0.2-beta.4",
+  "version": "4.0.0-beta.1",
   "description": "Subsonic music player for the desktop.",
   "author": "Nebula",
   "main": "electron/dist/main.cjs",
@@ -39,8 +39,23 @@
     "measure:memory": "electron scripts/measureMemory.cjs"
   },
   "dependencies": {
+    "@radix-ui/react-avatar": "^1.3.7",
+    "@radix-ui/react-collapsible": "^1.2.8",
+    "@radix-ui/react-dialog": "^1.3.8",
+    "@radix-ui/react-dropdown-menu": "^2.3.3",
+    "@radix-ui/react-scroll-area": "^1.4.7",
+    "@radix-ui/react-separator": "^1.2.6",
+    "@radix-ui/react-slider": "^1.7.3",
+    "@radix-ui/react-slot": "^1.5.6",
+    "@radix-ui/react-switch": "^1.4.8",
+    "@radix-ui/react-tabs": "^1.2.8",
+    "@radix-ui/react-toggle": "^1.2.7",
+    "@radix-ui/react-tooltip": "^1.5.3",
+    "@react-three/fiber": "^9.8.2",
+    "class-variance-authority": "^0.7.1",
     "echogarden": "3.4.0",
     "onnxruntime-node": "1.31.1",
+    "three": "^0.188.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
@@ -52,6 +67,7 @@
     "@types/node": "^26.6.5",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
+    "@types/three": "^0.188.0",
     "@vgpu/wgsl": "0.6.0",
     "@vitejs/plugin-react": "^6.1.2",
     "@vitest/coverage-v8": "^5.0.5",

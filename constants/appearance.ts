@@ -14,8 +14,17 @@ export const THEME_PRESET_IDS = [
   'rose',
   'forest',
   'nord',
+  'catppuccin',
+  'tokyo-night',
+  'sakura',
+  'espresso',
+  'sunset',
+  'oceanic',
+  'cyberpunk',
+  'prism',
   'terminal',
   'amber',
+  'phosphor-cyan',
   'ascii-mono',
 ] as const;
 export type ThemePresetId = (typeof THEME_PRESET_IDS)[number];
@@ -34,10 +43,18 @@ export type FontId = (typeof FONT_IDS)[number];
 export const BACKGROUND_IDS = [
   'none',
   'aurora',
+  'mesh-gradient',
+  'spotlight',
+  'ripple',
+  'retro-grid',
   'dot-grid',
   'grid',
   'flickering-grid',
   'particles',
+  'meteor-shower',
+  'beams',
+  'warp-stars',
+  'wave-lines',
   'ascii-field',
   'ascii-rain',
 ] as const;
@@ -47,8 +64,8 @@ export interface ThemePreset {
   id: ThemePresetId;
   name: string;
   description: string;
-  /** 'ascii' presets also switch to a monospace UI font, square corners and flat borders. */
-  kind: 'default' | 'color' | 'ascii';
+  /** 'ascii' presets switch to monospace + square corners; 'animated' presets add subtle live accent sheen. */
+  kind: 'default' | 'color' | 'animated' | 'ascii';
   /** Chips shown on the picker card: canvas, surface, text, accent. */
   swatches: { light: readonly string[]; dark: readonly string[] };
 }
@@ -86,6 +103,46 @@ export const THEME_PRESETS: readonly ThemePreset[] = [
     swatches: { light: ['#eceff4', '#f8f9fb', '#2e3440', '#4f72a0'], dark: ['#242933', '#2e3440', '#eceff4', '#88c0d0'] },
   },
   {
+    id: 'catppuccin', name: 'Catppuccin', kind: 'color',
+    description: 'Soothing pastel mocha and latte with mauve accents.',
+    swatches: { light: ['#eff1f5', '#ffffff', '#4c4f69', '#8839ef'], dark: ['#1e1e2e', '#28283d', '#cdd6f4', '#cba6f7'] },
+  },
+  {
+    id: 'tokyo-night', name: 'Tokyo Night', kind: 'color',
+    description: 'Twilight indigo surfaces with electric sky blue.',
+    swatches: { light: ['#edf0f7', '#ffffff', '#29304d', '#34548a'], dark: ['#161724', '#1f2335', '#c0caf5', '#7aa2f7'] },
+  },
+  {
+    id: 'sakura', name: 'Sakura', kind: 'color',
+    description: 'Soft blossom parchment and velvet plum.',
+    swatches: { light: ['#fdf4f7', '#ffffff', '#3d1e2d', '#c94a7c'], dark: ['#181016', '#251822', '#f7e6ef', '#f598bd'] },
+  },
+  {
+    id: 'espresso', name: 'Espresso', kind: 'color',
+    description: 'Rich roasted browns with warm amber crema.',
+    swatches: { light: ['#f5efe8', '#fdfaf6', '#2c1e16', '#9a5422'], dark: ['#140f0c', '#201813', '#efe5da', '#e09152'] },
+  },
+  {
+    id: 'sunset', name: 'Sunset', kind: 'color',
+    description: 'Dusk plum paired with tangerine and coral highlights.',
+    swatches: { light: ['#fbf2ee', '#ffffff', '#2e1a29', '#d4512a'], dark: ['#170d16', '#241522', '#fae8e4', '#ff8b5a'] },
+  },
+  {
+    id: 'oceanic', name: 'Oceanic', kind: 'animated',
+    description: 'Deep abyssal teal with luminous drifting aqua sheen.',
+    swatches: { light: ['#ebf6f7', '#ffffff', '#0e2c33', '#0b8196'], dark: ['#061318', '#0d2028', '#dff4f7', '#2dd4bf'] },
+  },
+  {
+    id: 'cyberpunk', name: 'Cyberpunk', kind: 'animated',
+    description: 'Obsidian ink charged with neon magenta and cyan pulses.',
+    swatches: { light: ['#f6effb', '#ffffff', '#221033', '#b81d8a'], dark: ['#090712', '#141024', '#f4ecff', '#f72585'] },
+  },
+  {
+    id: 'prism', name: 'Prism', kind: 'animated',
+    description: 'Clean neutral zinc with an animated iridescent border sheen.',
+    swatches: { light: ['#f4f4f7', '#ffffff', '#18181b', '#6366f1'], dark: ['#09090b', '#141418', '#f4f4f5', '#818cf8'] },
+  },
+  {
     id: 'terminal', name: 'Terminal Green', kind: 'ascii',
     description: 'Phosphor green on black. Monospace, square corners.',
     swatches: { light: ['#eef2e6', '#f7f9f1', '#0f3d1a', '#157a32'], dark: ['#040704', '#091009', '#a8f5b8', '#39ff6a'] },
@@ -94,6 +151,11 @@ export const THEME_PRESETS: readonly ThemePreset[] = [
     id: 'amber', name: 'Amber CRT', kind: 'ascii',
     description: 'Amber phosphor on black. Monospace, square corners.',
     swatches: { light: ['#f6efe0', '#fbf6ea', '#4a2c05', '#9a5800'], dark: ['#0a0703', '#120d06', '#ffcf7a', '#ffb000'] },
+  },
+  {
+    id: 'phosphor-cyan', name: 'Phosphor Cyan', kind: 'ascii',
+    description: 'Ice-cyan CRT phosphor on deep black. Monospace, square corners.',
+    swatches: { light: ['#e8f4f6', '#f4fbfc', '#0b3842', '#0b7a8e'], dark: ['#03080a', '#071216', '#a8f0ff', '#22e5ff'] },
   },
   {
     id: 'ascii-mono', name: 'ASCII Mono', kind: 'ascii',
@@ -135,10 +197,18 @@ export interface BackgroundOption {
 export const BACKGROUND_OPTIONS: readonly BackgroundOption[] = [
   { id: 'none', name: 'None', description: 'Plain canvas', canvas: false },
   { id: 'aurora', name: 'Aurora', description: 'Slow drifting colour glow', canvas: false },
+  { id: 'mesh-gradient', name: 'Mesh Gradient', description: 'Layered chromatic light waves', canvas: false },
+  { id: 'spotlight', name: 'Spotlight', description: 'Soft sweeping stage beam', canvas: false },
+  { id: 'ripple', name: 'Ripple', description: 'Concentric pulsing rings', canvas: false },
+  { id: 'retro-grid', name: 'Retro Grid', description: 'Scrolling perspective horizon grid', canvas: false },
   { id: 'dot-grid', name: 'Dot grid', description: 'Soft dotted pattern', canvas: false },
   { id: 'grid', name: 'Grid', description: 'Faint drifting grid lines', canvas: false },
   { id: 'flickering-grid', name: 'Flickering grid', description: 'Squares that softly flicker', canvas: true },
   { id: 'particles', name: 'Particles', description: 'Sparse floating specks', canvas: true },
+  { id: 'meteor-shower', name: 'Meteor Shower', description: 'Diagonal streaking star trails', canvas: true },
+  { id: 'beams', name: 'Beams', description: 'Drifting vertical light shafts', canvas: true },
+  { id: 'warp-stars', name: 'Warp Field', description: 'Gentle deep-space star parallax', canvas: true },
+  { id: 'wave-lines', name: 'Wave Lines', description: 'Flowing topographic sine ribbons', canvas: true },
   { id: 'ascii-field', name: 'ASCII field', description: 'Shifting glyph noise', canvas: true },
   { id: 'ascii-rain', name: 'ASCII rain', description: 'Slow falling glyph columns', canvas: true },
 ];

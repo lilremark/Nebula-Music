@@ -42,6 +42,7 @@ export interface DesktopBridge {
   };
   http: {
     fetchJson(url: string): Promise<{ status: number; statusText: string; ok: boolean; body: unknown }>;
+    fetchText?(url: string): Promise<{ ok: boolean; status: number; finalUrl: string; text: string; error?: string }>;
     proxyUrl(url: string): string;
   };
   playback: {

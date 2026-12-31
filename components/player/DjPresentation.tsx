@@ -1,6 +1,7 @@
 import React from 'react';
 import { useStore } from '../../context/Store';
 import { DjCover } from './DjCover';
+import { ArtworkImage } from '../ArtworkImage';
 
 export function DjBadge() {
   const { dj } = useStore();
@@ -11,7 +12,7 @@ export function PlayerCover({ src, alt = '', className = '' }: { src?: string; a
   const { dj } = useStore();
   return dj.presentation.speech
     ? <DjCover playing={dj.presentation.playing} analyser={dj.voiceAnalyser} className={className} />
-    : <img src={src} alt={alt} className={className} />;
+    : <ArtworkImage src={src} alt={alt} className={className} fallbackIcon="music" />;
 }
 
 export function DjHaze({ speech, active = false }: { speech: boolean; active?: boolean }) {

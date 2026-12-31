@@ -5,6 +5,7 @@ import { Play, Trash2, ListMusic, Shuffle, Save, ListPlus, BarChart2, Heart, Pau
 import { useAdaptiveColors } from '../hooks/useAdaptiveColors';
 import { containsSameSongs } from '../utils/playback';
 import { CollectionHeader } from '../components/CollectionHeader';
+import { ArtworkImage } from '../components/ArtworkImage';
 
 export const PlaylistDetailView: React.FC = () => {
     const { viewData, setView, playSong, togglePlay, isPlaying, queue, currentSongIndex, currentRadioStation, playlists, deletePlaylist, savePlaylist, service, openPlaylistModal, isDemoMode, toggleLike } = useStore();
@@ -106,9 +107,11 @@ export const PlaylistDetailView: React.FC = () => {
         } as React.CSSProperties}>
             <CollectionHeader title={playlist.name} artwork={
                 playlist.coverArt ? (
-                    <img
+                    <ArtworkImage
                         src={service.getCoverArtUrl(playlist.coverArt, 500)}
                         alt={playlist.name}
+                        fallbackIcon="playlist"
+                        iconClassName="w-32 h-32 text-neutral-400 dark:text-white/50"
                         className="w-full h-full object-cover"
                     />
                 ) : (

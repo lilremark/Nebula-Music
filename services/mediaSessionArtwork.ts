@@ -17,21 +17,38 @@ const readBlobAsDataUrl = (blob: Blob): Promise<string> =>
     reader.readAsDataURL(blob);
   });
 
+const fetchImageBlob = async (url: string): Promise<Blob | null> => {
+  try {
+    const blob = await fetchAndRead(url, async response => {
+      if (!response.ok) {
+        await response.body?.cancel();
+        return null;
+      }
+      return readLimitedBlob(response, 8 * 1024 * 1024);
+    });
+    if (!blob || !blob.type.startsWith('image/')) return null;
+    return blob;
+  } catch {
+    return null;
+  }
+};
+
 export const toDataUrlArtwork = async (
   entries: MediaArtworkEntry[],
+  proxyUrl?: (url: string) => string,
 ): Promise<MediaArtworkEntry[]> => {
   const results = await Promise.all(
     entries.map(async (entry) => {
+      if (!entry.src) return null;
       try {
-        const blob = await fetchAndRead(entry.src, async response => {
-          if (!response.ok) {
-            await response.body?.cancel();
-            return null;
+        let blob = await fetchImageBlob(entry.src);
+        if (!blob && proxyUrl && /^https?:\/\//i.test(entry.src)) {
+          const proxied = proxyUrl(entry.src);
+          if (proxied && proxied !== entry.src) {
+            blob = await fetchImageBlob(proxied);
           }
-          return readLimitedBlob(response, 8 * 1024 * 1024);
-        });
+        }
         if (!blob) return null;
-        if (!blob.type.startsWith('image/')) return null;
         const dataUrl = await readBlobAsDataUrl(blob);
         return { src: dataUrl, sizes: entry.sizes, type: blob.type };
       } catch {

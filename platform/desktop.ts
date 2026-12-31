@@ -80,6 +80,12 @@ export const createDesktopPlatform = (): Platform => {
     return url;
   };
 
+  const proxyImageUrl = (url: string): string => {
+    if (!url) return url;
+    if (/^https?:\/\//i.test(url)) return bridge.http.proxyUrl(url);
+    return url;
+  };
+
   const app: PlatformApp = {
     onOpenSettings: (handler) => bridge.app.onOpenSettings(handler),
   };
@@ -123,5 +129,9 @@ export const createDesktopPlatform = (): Platform => {
     aiDj: isLocalDjPlatform(info) ? bridge.aiDj : undefined,
     fetchJson,
     resolveMediaUrl,
+    proxyImageUrl,
+    fetchPlaylistPage: bridge.http.fetchText
+      ? (url: string) => bridge.http.fetchText!(url)
+      : undefined,
   };
 };

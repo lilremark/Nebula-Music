@@ -1,0 +1,654 @@
+/* ============================================================================
+ * Nebula Music — Theme-Aware Hi-Fi Desktop Design System
+ * Full Light & Dark mode + all Nebula color presets (themes.css) + custom accents
+ * ============================================================================ */
+
+/* Root-level popover tokens so Radix Portals (DropdownMenu, Tooltip) rendered on
+ * document.body always resolve solid, theme-aware backgrounds in Light & Dark mode. */
+:root {
+  --hf-border: rgba(25, 27, 39, 0.1);
+  --hf-border-strong: rgba(25, 27, 39, 0.18);
+  --hf-text: #171923;
+  --hf-text-muted: #5c6173;
+  --hf-text-faint: rgba(23, 25, 35, 0.44);
+  --hf-hover: rgba(25, 27, 39, 0.06);
+  --hf-active: rgba(25, 27, 39, 0.1);
+  --hf-popover-bg: #ffffff;
+  --hf-accent: rgb(var(--color-primary, 99 102 241));
+  --hf-accent-ink: #ffffff;
+  --hf-accent-soft: color-mix(in srgb, var(--hf-accent) 14%, transparent);
+  --hf-accent-border: color-mix(in srgb, var(--hf-accent) 34%, transparent);
+}
+
+html.dark {
+  --hf-border: rgba(255, 255, 255, 0.09);
+  --hf-border-strong: rgba(255, 255, 255, 0.16);
+  --hf-text: #f5f5f7;
+  --hf-text-muted: rgba(245, 245, 247, 0.64);
+  --hf-text-faint: rgba(245, 245, 247, 0.4);
+  --hf-hover: rgba(255, 255, 255, 0.07);
+  --hf-active: rgba(255, 255, 255, 0.12);
+  --hf-popover-bg: #15151d;
+}
+
+.nebula-next.hifi-shell {
+  /* Light mode defaults (also automatically tinted by themes.css presets!) */
+  --hf-rail: var(--next-rail, #e8eaf1);
+  --hf-chassis: var(--hf-rail);
+  --hf-stage: var(--next-surface, #ffffff);
+  --hf-panel: var(--next-raised, #f4f5f9);
+  --hf-well: var(--next-raised, #f2f4f8);
+  --hf-well-hover: color-mix(in srgb, var(--next-text, #191b27) 7%, var(--next-raised, #f2f4f8));
+  --hf-hover: color-mix(in srgb, var(--next-text, #191b27) 6%, transparent);
+  --hf-active: color-mix(in srgb, var(--next-text, #191b27) 10%, transparent);
+  --hf-border: var(--next-line, rgba(25, 27, 39, 0.1));
+  --hf-border-strong: color-mix(in srgb, var(--next-text, #191b27) 18%, transparent);
+  --hf-sheen: rgba(255, 255, 255, 0.45);
+  --hf-text: var(--next-text, #171923);
+  --hf-text-muted: var(--next-muted, #5c6173);
+  --hf-text-faint: color-mix(in srgb, var(--next-text, #171923) 42%, transparent);
+  --hf-dock-bg: color-mix(in srgb, var(--next-surface, #ffffff) 86%, transparent);
+  --hf-glass-btn: color-mix(in srgb, var(--next-surface, #ffffff) 74%, transparent);
+  --hf-popover-bg: var(--next-surface, #ffffff);
+  --hf-switch-off: color-mix(in srgb, var(--next-text, #171923) 18%, transparent);
+  --hf-slider-track: color-mix(in srgb, var(--next-text, #171923) 16%, transparent);
+  --hf-slider-fill: var(--hf-accent);
+  --hf-stage-shadow: 0 12px 32px rgba(15, 20, 40, 0.06);
+  --hf-dock-shadow: 0 18px 44px rgba(15, 20, 40, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+
+  --hf-font-display: var(--nebula-font, 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif);
+  --hf-font-ui: var(--nebula-font, 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif);
+  --hf-font-mono: 'IBM Plex Mono', 'JetBrains Mono', ui-monospace, monospace;
+
+  --hf-accent: rgb(var(--color-primary));
+  --hf-accent-ink: #ffffff;
+  --hf-accent-soft: color-mix(in srgb, var(--hf-accent) 14%, transparent);
+  --hf-accent-border: color-mix(in srgb, var(--hf-accent) 34%, transparent);
+  --hf-wash-1: color-mix(in srgb, var(--hf-accent) 18%, transparent);
+  --hf-wash-2: color-mix(in srgb, rgb(var(--color-secondary)) 12%, transparent);
+  --hf-ring-glow: color-mix(in srgb, var(--hf-accent) 26%, transparent);
+
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  width: 100vw;
+  overflow: hidden;
+  background: var(--hf-chassis);
+  color: var(--hf-text);
+  font-family: var(--hf-font-ui);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  user-select: none;
+  transition: background-color 220ms ease, color 220ms ease;
+}
+
+/* Dark mode overrides (respects all themes.css dark presets automatically!) */
+html.dark .nebula-next.hifi-shell {
+  --hf-rail: var(--next-rail, #08080b);
+  --hf-chassis: var(--hf-rail);
+  --hf-stage: var(--next-surface, #0d0d11);
+  --hf-panel: var(--next-raised, #131319);
+  --hf-well: color-mix(in srgb, var(--next-raised, #15151c) 86%, transparent);
+  --hf-well-hover: color-mix(in srgb, var(--next-text, #f5f5f7) 9%, var(--next-raised, #15151c));
+  --hf-hover: rgba(255, 255, 255, 0.06);
+  --hf-active: rgba(255, 255, 255, 0.1);
+  --hf-border: var(--next-line, rgba(255, 255, 255, 0.08));
+  --hf-border-strong: rgba(255, 255, 255, 0.15);
+  --hf-sheen: rgba(255, 255, 255, 0.035);
+  --hf-text: var(--next-text, #f5f5f7);
+  --hf-text-muted: var(--next-muted, rgba(245, 245, 247, 0.62));
+  --hf-text-faint: color-mix(in srgb, var(--next-text, #f5f5f7) 38%, transparent);
+  --hf-dock-bg: color-mix(in srgb, var(--next-surface, #0e0e13) 86%, transparent);
+  --hf-glass-btn: color-mix(in srgb, var(--next-canvas, #08080c) 58%, transparent);
+  --hf-popover-bg: var(--next-raised, #14141a);
+  --hf-switch-off: rgba(255, 255, 255, 0.16);
+  --hf-slider-track: rgba(255, 255, 255, 0.16);
+  --hf-slider-fill: var(--hf-accent);
+  --hf-stage-shadow: 0 16px 42px rgba(0, 0, 0, 0.36);
+  --hf-dock-shadow: 0 22px 54px rgba(0, 0, 0, 0.68), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  --hf-wash-1: color-mix(in srgb, var(--hf-accent) 24%, transparent);
+  --hf-wash-2: color-mix(in srgb, rgb(var(--color-secondary)) 16%, transparent);
+}
+
+.hifi-font-display {
+  font-family: var(--hf-font-display);
+  letter-spacing: -0.03em;
+}
+
+.hifi-font-mono {
+  font-family: var(--hf-font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.hifi-tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Frameless Desktop Drag Regions */
+.hifi-drag {
+  -webkit-app-region: drag;
+}
+
+.hifi-no-drag {
+  -webkit-app-region: no-drag;
+}
+
+/* 3-Panel Desktop Grid */
+.hifi-grid {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 224px minmax(0, 1fr) 308px;
+  background: var(--hf-chassis);
+  transition: grid-template-columns 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.hifi-grid[data-rail='collapsed'] {
+  grid-template-columns: 66px minmax(0, 1fr) 308px;
+}
+
+.hifi-grid[data-inspector='closed'] {
+  grid-template-columns: 224px minmax(0, 1fr) 0px;
+}
+
+.hifi-grid[data-rail='collapsed'][data-inspector='closed'] {
+  grid-template-columns: 66px minmax(0, 1fr) 0px;
+}
+
+/* Left Rail */
+.hifi-rail {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--hf-rail);
+  padding: 10px 10px 10px;
+  gap: 8px;
+  overflow: hidden;
+  color: var(--hf-text);
+}
+
+.hifi-brand-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 2px 6px 4px;
+  height: 28px;
+}
+
+.hifi-rail-item {
+  position: relative;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 34px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 0;
+  background: transparent;
+  color: var(--hf-text-muted);
+  font-size: 13px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition: color 140ms ease, background 140ms ease;
+}
+
+.hifi-rail-item:hover {
+  color: var(--hf-text);
+  background: var(--hf-hover);
+}
+
+.hifi-rail-item[data-active='true'] {
+  color: var(--hf-text);
+  font-weight: 600;
+  background: var(--hf-active);
+}
+
+.hifi-rail-indicator {
+  position: absolute;
+  left: 0;
+  top: 7px;
+  bottom: 7px;
+  width: 2.5px;
+  border-radius: 0 4px 4px 0;
+  background: var(--hf-accent);
+}
+
+/* Framed Center Stage */
+.hifi-stage-wrap {
+  min-width: 0;
+  min-height: 0;
+  padding: 7px 0 7px 0;
+  display: flex;
+}
+
+.hifi-grid[data-inspector='closed'] .hifi-stage-wrap {
+  padding-right: 7px;
+}
+
+.hifi-stage {
+  position: relative;
+  isolation: isolate;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  border-radius: 14px;
+  border: 1px solid var(--hf-border);
+  background: var(--hf-stage);
+  overflow: hidden;
+  box-shadow: var(--hf-stage-shadow), inset 0 1px 0 var(--hf-sheen);
+  transition: background-color 220ms ease, border-color 220ms ease;
+}
+
+/* Ensure animated AppBackground renders cleanly above stage surface & below content */
+.nebula-next.hifi-shell .hifi-stage > .nebula-app-background {
+  z-index: 2;
+}
+
+/* Adaptive Studio Ambient Wash */
+.hifi-ambient-wash {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 420px;
+  pointer-events: none;
+  z-index: 0;
+  contain: strict;
+  transform: translateZ(0);
+  background:
+    radial-gradient(ellipse 80% 70% at 24% -6%, var(--hf-wash-1) 0%, transparent 72%),
+    radial-gradient(ellipse 64% 58% at 82% 4%, var(--hf-wash-2) 0%, transparent 74%);
+  transition: background 520ms ease, opacity 280ms ease;
+}
+
+.hifi-stage[data-has-backdrop='true'] .hifi-ambient-wash {
+  opacity: 0.45;
+}
+
+.hifi-grain {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  contain: strict;
+  transform: translateZ(0);
+  opacity: 0.02;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* Stage Top Toolbar */
+.hifi-topbar {
+  position: relative;
+  z-index: 15;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px 8px;
+}
+
+.hifi-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 30px;
+  width: 30px;
+  border-radius: 8px;
+  border: 1px solid var(--hf-border);
+  background: var(--hf-glass-btn);
+  color: var(--hf-text-muted);
+  backdrop-filter: blur(14px);
+  cursor: pointer;
+  transition: background 140ms ease, color 140ms ease, border-color 140ms ease, transform 120ms ease;
+}
+
+.hifi-icon-btn:hover:not(:disabled) {
+  background: var(--hf-hover);
+  border-color: var(--hf-border-strong);
+  color: var(--hf-text);
+}
+
+.hifi-icon-btn:active:not(:disabled) {
+  transform: scale(0.95);
+}
+
+.hifi-icon-btn:disabled {
+  opacity: 0.32;
+  cursor: not-allowed;
+}
+
+.hifi-icon-btn[data-active='true'] {
+  background: var(--hf-accent-soft);
+  border-color: var(--hf-accent-border);
+  color: var(--hf-accent);
+}
+
+/* Quiet Recessed Surface */
+.hifi-well {
+  border-radius: 10px;
+  border: 1px solid var(--hf-border);
+  background: var(--hf-well);
+}
+
+/* Popover / Dropdown Surface (works both inside shell and in Radix document.body portals,
+ * inheriting the active themes.css preset surface automatically!) */
+.hifi-popover {
+  border: 1px solid var(--next-line, var(--hf-border-strong)) !important;
+  background-color: var(--next-surface, var(--hf-popover-bg)) !important;
+  color: var(--next-text, var(--hf-text)) !important;
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.24) !important;
+}
+
+html.dark .hifi-popover {
+  border-color: var(--hf-border-strong) !important;
+  background-color: var(--next-raised, var(--hf-popover-bg)) !important;
+  box-shadow: 0 22px 54px rgba(0, 0, 0, 0.62) !important;
+}
+
+/* Primary & Secondary Actions */
+.hifi-cta-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 20px;
+  border-radius: 999px;
+  border: 0;
+  background: var(--hf-accent);
+  color: var(--hf-accent-ink);
+  font-family: var(--hf-font-ui);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  cursor: pointer;
+  box-shadow: 0 8px 20px color-mix(in srgb, var(--hf-accent) 26%, rgba(0, 0, 0, 0.25));
+  transition: filter 140ms ease, transform 120ms ease;
+}
+
+.hifi-cta-primary:hover {
+  filter: brightness(1.07);
+}
+
+.hifi-cta-primary:active {
+  transform: scale(0.97);
+}
+
+.hifi-cta-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 36px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: 1px solid var(--hf-border-strong);
+  background: var(--hf-hover);
+  color: var(--hf-text);
+  font-size: 13px;
+  font-weight: 600;
+  backdrop-filter: blur(12px);
+  cursor: pointer;
+  transition: background 140ms ease, border-color 140ms ease, transform 120ms ease;
+}
+
+.hifi-cta-secondary:hover {
+  background: var(--hf-active);
+}
+
+.hifi-cta-secondary:active {
+  transform: scale(0.97);
+}
+
+/* Precision Track Ledger */
+.hifi-track-row {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr) 72px 64px 50px 34px;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: 9px;
+  border: 1px solid transparent;
+  border-bottom-color: var(--hf-border);
+  cursor: pointer;
+  content-visibility: auto;
+  contain-intrinsic-size: 52px;
+  transition: background 130ms ease, border-color 130ms ease;
+}
+
+@media (max-width: 960px) {
+  .hifi-track-row {
+    grid-template-columns: 28px minmax(0, 1fr) 50px 34px;
+  }
+  .hifi-track-row > :nth-child(3),
+  .hifi-track-row > :nth-child(4) {
+    display: none;
+  }
+}
+
+.hifi-track-row:hover {
+  background: var(--hf-hover);
+}
+
+.hifi-track-row[data-playing='true'] {
+  background: var(--hf-active);
+  border-color: var(--hf-border);
+}
+
+/* Animated Audio Level Bars */
+.hifi-vu {
+  display: inline-flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 2px;
+  height: 13px;
+  width: 14px;
+}
+
+.hifi-vu i {
+  display: block;
+  width: 2.5px;
+  border-radius: 2px;
+  background: var(--hf-accent);
+  transform-origin: bottom;
+  animation: hifiVuPulse 860ms cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+}
+
+.hifi-vu i:nth-child(1) { height: 55%; animation-delay: 0ms; }
+.hifi-vu i:nth-child(2) { height: 100%; animation-delay: -240ms; }
+.hifi-vu i:nth-child(3) { height: 70%; animation-delay: -480ms; }
+
+.hifi-vu[data-paused='true'] i {
+  animation-play-state: paused;
+  height: 30%;
+}
+
+@keyframes hifiVuPulse {
+  0%, 100% { transform: scaleY(0.28); }
+  50% { transform: scaleY(1); }
+}
+
+/* Floating Smoked-Glass Desktop Dock */
+.hifi-dock-anchor {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 12px;
+  z-index: 30;
+  pointer-events: none;
+}
+
+.hifi-dock {
+  pointer-events: auto;
+  border-radius: 16px;
+  border: 1px solid var(--hf-border-strong);
+  background: var(--hf-dock-bg);
+  backdrop-filter: blur(22px) saturate(145%);
+  -webkit-backdrop-filter: blur(22px) saturate(145%);
+  padding: 9px 14px 10px;
+  box-shadow: var(--hf-dock-shadow);
+  color: var(--hf-text);
+}
+
+/* Shadcn Slider Tuning */
+.hifi-slider [data-orientation='horizontal'] {
+  height: 4px;
+}
+
+.hifi-slider [data-orientation='horizontal'] > span:first-child {
+  background: var(--hf-slider-track);
+}
+
+.hifi-slider [data-orientation='horizontal'] > span:first-child > span {
+  background: var(--hf-slider-fill);
+}
+
+.hifi-slider span[role='slider'] {
+  width: 12px;
+  height: 12px;
+  border-radius: 999px;
+  border: 1.5px solid var(--hf-stage);
+  background: var(--hf-text);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+  opacity: 0;
+  transition: opacity 130ms ease;
+}
+
+.hifi-slider:hover span[role='slider'],
+.hifi-slider:focus-within span[role='slider'] {
+  opacity: 1;
+}
+
+/* White Apple-Music-style sliders inside the always-cinematic Fullscreen Now Playing view */
+.hifi-np-slider [data-orientation='horizontal'] {
+  height: 5px;
+}
+
+.hifi-np-slider [data-orientation='horizontal'] > span:first-child {
+  background: rgba(255, 255, 255, 0.28);
+}
+
+.hifi-np-slider [data-orientation='horizontal'] > span:first-child > span {
+  background: #ffffff;
+}
+
+.hifi-np-slider span[role='slider'] {
+  width: 13px;
+  height: 13px;
+  border-radius: 999px;
+  border: 0;
+  background: #ffffff;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+  opacity: 0;
+  transition: opacity 130ms ease;
+}
+
+.hifi-np-slider:hover span[role='slider'],
+.hifi-np-slider:focus-within span[role='slider'] {
+  opacity: 1;
+}
+
+/* Right Inspector Drawer */
+.hifi-inspector {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--hf-rail);
+  padding: 8px 12px 10px;
+  overflow: hidden;
+  color: var(--hf-text);
+}
+
+.hifi-queue-row {
+  display: grid;
+  grid-template-columns: 20px 36px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 9px;
+  padding: 6px 7px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background 120ms ease;
+}
+
+.hifi-queue-row:hover {
+  background: var(--hf-hover);
+}
+
+/* Scrollable Stage Container */
+.hifi-stage-scroll {
+  position: relative;
+  z-index: 5;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+.hifi-stage-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+
+.hifi-stage-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.hifi-stage-scroll::-webkit-scrollbar-thumb {
+  background: var(--hf-border-strong);
+  border-radius: 99px;
+}
+
+/* Borderless Art-Led Album Sleeve Card */
+.hifi-sleeve-clean {
+  border-radius: 12px;
+  padding: 8px;
+  background: transparent;
+  transition: background 160ms ease, transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.hifi-sleeve-clean:hover {
+  background: var(--hf-hover);
+  transform: translateY(-2px);
+}
+
+/* 3D Cover Flow Stage */
+.hifi-coverflow-stage {
+  position: relative;
+  width: 100%;
+  perspective: 1250px;
+  transform-style: preserve-3d;
+  overflow: hidden;
+  user-select: none;
+  touch-action: pan-y;
+}
+
+/* Fullscreen Large Now Playing — Apple Music / Cider Immersive Lyrics Mask */
+.hifi-lyrics-mask {
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0%,
+    rgba(0, 0, 0, 0.45) 12%,
+    #000000 24%,
+    #000000 76%,
+    rgba(0, 0, 0, 0.45) 88%,
+    transparent 100%
+  );
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    transparent 0%,
+    rgba(0, 0, 0, 0.45) 12%,
+    #000000 24%,
+    #000000 76%,
+    rgba(0, 0, 0, 0.45) 88%,
+    transparent 100%
+  );
+}
+
+/* Make Tailwind dark/light semantic utility helpers respect --hf-* cleanly */
+.hifi-text { color: var(--hf-text); }
+.hifi-text-muted { color: var(--hf-text-muted); }
+.hifi-text-faint { color: var(--hf-text-faint); }
+.hifi-border { border-color: var(--hf-border); }
+.hifi-bg-hover:hover { background: var(--hf-hover); }

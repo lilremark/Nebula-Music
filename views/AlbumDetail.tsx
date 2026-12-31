@@ -6,6 +6,7 @@ import { useAdaptiveColors } from '../hooks/useAdaptiveColors';
 import { containsSameSongs } from '../utils/playback';
 import { CollectionHeader } from '../components/CollectionHeader';
 import { AlbumCard, COLLECTION_GRID_CLASS } from '../components/DetailCards';
+import { ArtworkImage } from '../components/ArtworkImage';
 
 export const AlbumDetailView: React.FC = () => {
     const { viewData, setView, service, playSong, togglePlay, isPlaying, queue, currentSongIndex, currentRadioStation, openPlaylistModal, toggleLike } = useStore();
@@ -115,9 +116,10 @@ export const AlbumDetailView: React.FC = () => {
             '--album-color': isColorLoading || albumColors === defaultColors ? 'var(--next-surface)' : albumColors.primary,
         } as React.CSSProperties}>
             <CollectionHeader title={album.name} artwork={
-                <img
+                <ArtworkImage
                     src={service.getCoverArtUrl(album.coverArt || album.id, 500)}
                     alt={album.name}
+                    fallbackIcon="disc"
                     className="w-full h-full object-cover"
                 />
             } metadata={

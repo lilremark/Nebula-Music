@@ -112,4 +112,5 @@ export const createWebPlatform = (): Platform => ({
   diagnostics: webDiagnostics,
   fetchJson: webSubsonicTransport.fetchJson,
   resolveMediaUrl: (url) => url,
+  proxyImageUrl: (url) => url,
 });

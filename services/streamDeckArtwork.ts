@@ -23,6 +23,24 @@ const loadImage = (url: string): Promise<HTMLImageElement> =>
     image.src = url;
   });
 
+const fetchArtworkBlob = async (url: string, signal?: AbortSignal): Promise<Blob | null> => {
+  try {
+    const blob = await fetchAndRead(url, async response => {
+      if (!response.ok) {
+        await response.body?.cancel();
+        return null;
+      }
+      return readLimitedBlob(response, MAX_ARTWORK_RESPONSE_BYTES);
+    }, { signal, cache: 'force-cache' });
+    if (!blob || !blob.type.startsWith('image/') || blob.size > MAX_ARTWORK_RESPONSE_BYTES) {
+      return null;
+    }
+    return blob;
+  } catch {
+    return null;
+  }
+};
+
 /**
  * Fetches authenticated cover art and returns pixels only. The source URL and
  * Subsonic authentication query parameters never cross the localhost bridge.
@@ -31,17 +49,18 @@ export const createSanitizedArtwork = async (
   authenticatedUrl: string,
   signal?: AbortSignal,
   targetSize: number = TARGET_SIZE,
+  proxyUrl?: (url: string) => string,
 ): Promise<string | undefined> => {
+  if (!authenticatedUrl) return undefined;
   try {
-    const blob = await fetchAndRead(authenticatedUrl, async response => {
-      if (!response.ok) {
-        await response.body?.cancel();
-        return null;
+    let blob = await fetchArtworkBlob(authenticatedUrl, signal);
+    if (!blob && !signal?.aborted && proxyUrl && /^https?:\/\//i.test(authenticatedUrl)) {
+      const proxied = proxyUrl(authenticatedUrl);
+      if (proxied && proxied !== authenticatedUrl) {
+        blob = await fetchArtworkBlob(proxied, signal);
       }
-      return readLimitedBlob(response, MAX_ARTWORK_RESPONSE_BYTES);
-    }, { signal, cache: 'force-cache' });
+    }
     if (!blob) return undefined;
-    if (!blob.type.startsWith('image/') || blob.size > MAX_ARTWORK_RESPONSE_BYTES) return undefined;
 
     const sourceDataUrl = await readBlobAsDataUrl(blob);
     const image = await loadImage(sourceDataUrl);

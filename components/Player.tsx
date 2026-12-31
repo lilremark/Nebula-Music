@@ -20,6 +20,7 @@ import { VISUALIZER_MODES } from '../types';
 import { useTheme } from '../context/ThemeContext';
 import { WindowControls } from './window/WindowControls';
 import { usePlatform } from '../platform/PlatformContext';
+import { ArtworkImage } from './ArtworkImage';
 
 interface SyncedLine {
     time: number;
@@ -79,7 +80,7 @@ export const Player: React.FC<PlayerProps> = ({ isExpanded, onClose }) => {
     const activeLineRef = useRef<HTMLParagraphElement>(null);
 
     const currentSong = queue[currentSongIndex];
-    const coverArt = currentSong ? service.getCoverArtUrl(currentSong.id, 800) : '';
+    const coverArt = currentSong ? service.getCoverArtUrl(currentSong.coverArt || currentSong.id, 800) : '';
     const streamUrl = currentSong ? service.getStreamUrl(currentSong.id, currentSong.suffix) : null;
     const progressMode = voice.speech ? 'bar' : settings.progressVisualization;
     const waveform = useTrackWaveform(currentSong?.id, progressMode === 'waveform' ? streamUrl : null);
@@ -254,20 +255,21 @@ export const Player: React.FC<PlayerProps> = ({ isExpanded, onClose }) => {
             )}
 
             {/* Top Navigation */}
-            <header className={`relative z-20 flex items-center justify-between p-4 md:p-6 transition-opacity duration-500 ${isZenMode ? 'opacity-0 hover:opacity-100' : ''}`} data-nebula-fullscreen-header>
-                <button
-                    onClick={onClose}
-                    className="w-10 h-10 rounded-lg bg-neutral-200 dark:bg-white/10 flex items-center justify-center hover:bg-neutral-300 dark:hover:bg-white/20 transition-all active:scale-95"
-                    aria-label="Close player"
-                    style={appRegion('no-drag')}
-                >
-                    <ChevronDown className="w-5 h-5 text-neutral-900 dark:text-white" />
-                </button>
+            <header className={`relative z-20 grid grid-cols-[1fr_auto_1fr] items-center gap-2 p-4 md:p-6 transition-opacity duration-500 ${isZenMode ? 'opacity-0 hover:opacity-100' : ''}`} data-nebula-fullscreen-header>
+                <div className="flex items-center justify-start" style={appRegion('no-drag')}>
+                    <button
+                        onClick={onClose}
+                        className="w-10 h-10 rounded-lg bg-neutral-200 dark:bg-white/10 flex items-center justify-center hover:bg-neutral-300 dark:hover:bg-white/20 transition-all active:scale-95"
+                        aria-label="Close player"
+                    >
+                        <ChevronDown className="w-5 h-5 text-neutral-900 dark:text-white" />
+                    </button>
+                </div>
 
                 {/* Tab Navigation */}
-                {!isZenMode && (
+                {!isZenMode ? (
                     <div
-                        className="absolute left-1/2 -translate-x-1/2 flex items-center gap-1 bg-neutral-200 dark:bg-white/5 rounded-lg p-1"
+                        className="flex items-center justify-center gap-1 bg-neutral-200 dark:bg-white/5 rounded-lg p-1 max-w-full"
                         data-nebula-fullscreen-tabs
                         style={appRegion('no-drag')}
                     >
@@ -276,7 +278,7 @@ export const Player: React.FC<PlayerProps> = ({ isExpanded, onClose }) => {
                                 key={tab}
                                 onClick={() => setActiveTab(tab)}
                                 aria-pressed={activeTab === tab}
-                                className={`w-[104px] px-2 py-2 rounded-md text-[12px] font-[650] whitespace-nowrap transition-all ${activeTab === tab
+                                className={`min-w-[76px] sm:w-[104px] px-2.5 py-2 rounded-md text-[12px] font-[650] whitespace-nowrap transition-all ${activeTab === tab
                                     ? 'bg-white text-black shadow-sm'
                                     : 'text-neutral-600 dark:text-white/50 hover:text-neutral-900 dark:hover:text-white hover:bg-neutral-100 dark:hover:bg-white/5'
                                     }`}
@@ -285,9 +287,9 @@ export const Player: React.FC<PlayerProps> = ({ isExpanded, onClose }) => {
                             </button>
                         ))}
                     </div>
-                )}
+                ) : <div />}
 
-                <div className="flex items-center gap-2" style={appRegion('no-drag')}>
+                <div className="flex items-center justify-end gap-2" style={appRegion('no-drag')}>
                     <button
                         onClick={cycleVisualizerMode}
                         className="w-10 h-10 rounded-lg bg-neutral-200 dark:bg-white/10 flex items-center justify-center hover:bg-neutral-300 dark:hover:bg-white/20 transition-all active:scale-95"
@@ -321,7 +323,7 @@ export const Player: React.FC<PlayerProps> = ({ isExpanded, onClose }) => {
                         <div className="flex min-h-full w-full flex-col min-[760px]:flex-row items-center justify-center gap-6 min-[760px]:gap-[clamp(24px,4.5vw,80px)] px-6 min-[760px]:px-[clamp(24px,4vw,48px)] pb-[clamp(12px,3vh,32px)]" data-nebula-fullscreen-playing>
                         {/* Album Art */}
                         <div className="relative shrink-0 w-[min(380px,80vw,38vh)] min-[760px]:w-[min(480px,40vw,62vh)]" data-nebula-fullscreen-art>
-                            <div className={`relative aspect-square rounded-xl overflow-hidden shadow-2xl transition-all duration-700 w-full ${isPlaying ? 'scale-100' : 'scale-95 opacity-70'}`}>
+                            <div className={`relative isolate aspect-square rounded-xl overflow-hidden shadow-2xl transition-all duration-700 w-full ${isPlaying ? 'scale-100' : 'scale-95 opacity-70'}`}>
                                 <PlayerCover src={coverArt}
                                     alt={voice.speech ? 'AI DJ' : currentSong.title}
                                     className="w-full h-full object-cover"
@@ -553,7 +555,7 @@ export const Player: React.FC<PlayerProps> = ({ isExpanded, onClose }) => {
                                             ) : idx + 1}
                                         </div>
                                         <div className="w-12 h-12 rounded overflow-hidden bg-neutral-200 dark:bg-neutral-800 mr-4 shrink-0">
-                                            <img src={service.getCoverArtUrl(song.id, 100)} className="w-full h-full object-cover" alt="" />
+                                            <ArtworkImage src={service.getCoverArtUrl(song.coverArt || song.id, 100)} fallbackIcon="music" className="w-full h-full object-cover" alt="" />
                                         </div>
                                         <div className="flex-1 min-w-0">
                                             <div className={`font-semibold truncate ${idx === currentSongIndex ? 'text-neutral-900 dark:text-white' : 'text-neutral-700 dark:text-white/80'}`}>

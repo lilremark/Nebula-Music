@@ -34,6 +34,8 @@ describe('createDesktopPlatform', () => {
     expect(p.resolveMediaUrl('https://m/track.mp3')).toBe('https://m/track.mp3');
     expect(p.resolveMediaUrl('http://m/track.mp3')).toContain('/proxy?u=');
     expect(p.resolveMediaUrl('')).toBe('');
+    expect(p.proxyImageUrl?.('https://m/cover.jpg')).toContain('/proxy?u=');
+    expect(p.proxyImageUrl?.('app://nebula/proxy?u=x')).toBe('app://nebula/proxy?u=x');
   });
 
   it('wires window/settings/playback/vault methods to the bridge', () => {

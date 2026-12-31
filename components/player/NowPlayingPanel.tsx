@@ -13,6 +13,7 @@ import { useAdaptiveColors } from '../../hooks/useAdaptiveColors';
 import { useTrackWaveform } from '../../hooks/useTrackWaveform';
 import { PlaybackProgress } from './PlaybackProgress';
 import { PlaybackStatus } from './PlaybackStatus';
+import { ArtworkImage } from '../ArtworkImage';
 
 interface NowPlayingPanelProps {
     onExpand: () => void;
@@ -55,7 +56,7 @@ export const NowPlayingPanel: React.FC<NowPlayingPanelProps> = ({ onExpand, onCo
     const [isQueueCollapsed, setIsQueueCollapsed] = useState(false);
 
     const currentSong = queue[currentSongIndex];
-    const coverArt = currentSong ? service.getCoverArtUrl(currentSong.id, 600) : '';
+    const coverArt = currentSong ? service.getCoverArtUrl(currentSong.coverArt || currentSong.id, 600) : '';
     const streamUrl = currentSong ? service.getStreamUrl(currentSong.id, currentSong.suffix) : null;
     const progressMode = voice.speech ? 'bar' : settings.progressVisualization;
     const waveform = useTrackWaveform(currentSong?.id, progressMode === 'waveform' ? streamUrl : null);
@@ -102,7 +103,7 @@ export const NowPlayingPanel: React.FC<NowPlayingPanelProps> = ({ onExpand, onCo
 
     return (
         <div
-            className="flex-1 flex flex-col h-full overflow-hidden relative justify-center"
+            className="flex-1 flex flex-col h-full min-h-0 overflow-hidden relative justify-start"
             data-nebula-player="sidebar"
             style={{ background: `linear-gradient(180deg, ${colors.primary}15 0%, transparent 50%)` }}
         >
@@ -125,7 +126,7 @@ export const NowPlayingPanel: React.FC<NowPlayingPanelProps> = ({ onExpand, onCo
                 {/* Album Art - Compact */}
                 <div className="relative w-full px-6 mb-6" data-nebula-sidebar-player-art>
                     <div
-                        className="relative w-full aspect-square max-w-[240px] mx-auto group cursor-pointer rounded-xl shadow-2xl overflow-hidden"
+                        className="relative isolate w-full aspect-square max-w-[240px] mx-auto group cursor-pointer rounded-xl shadow-2xl overflow-hidden"
                         onClick={onExpand}
                     >
                         <PlayerCover src={coverArt}
@@ -328,9 +329,10 @@ export const NowPlayingPanel: React.FC<NowPlayingPanelProps> = ({ onExpand, onCo
                                     }}
                                 >
                                     <div className="relative w-8 h-8 rounded overflow-hidden shrink-0 bg-neutral-300 dark:bg-white/10">
-                                        <img
+                                        <ArtworkImage
                                             src={service.getCoverArtUrl(song.coverArt || song.id, 100)}
                                             alt=""
+                                            fallbackIcon="music"
                                             className="w-full h-full object-cover opacity-80 group-hover:opacity-100 transition-opacity"
                                         />
                                         <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 bg-black/30 transition-opacity">
