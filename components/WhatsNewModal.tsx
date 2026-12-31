@@ -85,7 +85,7 @@ export const WhatsNewModal: React.FC = () => {
         className="flex max-h-[82vh] w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-[var(--hf-border-strong)] bg-[var(--hf-popover-bg)] text-[var(--hf-text)] shadow-[0_28px_72px_rgba(0,0,0,0.52)] animate-scale-in"
       >
         {/* Header */}
-        <div className="relative overflow-hidden border-b border-[var(--hf-border)] px-6 py-5">
+        <div className="relative shrink-0 overflow-hidden border-b border-[var(--hf-border)] px-6 py-5">
           <div
             className="pointer-events-none absolute inset-0 opacity-65"
             aria-hidden="true"
@@ -192,7 +192,7 @@ export const WhatsNewModal: React.FC = () => {
         </div>
 
         {/* Footer */}
-        <div className="flex items-center justify-between gap-3 border-t border-[var(--hf-border)] px-6 py-4">
+        <div className="flex shrink-0 items-center justify-between gap-3 border-t border-[var(--hf-border)] px-6 py-4">
           {releaseUrl ? (
             <a
               href={releaseUrl}
