@@ -150,7 +150,7 @@ export const HiFiHomeView: React.FC = () => {
         initial={reducedMotion ? false : { opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.22 }}
-        className="mb-5 flex flex-wrap items-end justify-between gap-4 px-2"
+        className="nebula-home-intro mb-5 flex flex-wrap items-end justify-between gap-4 px-2"
       >
         <div>
           <h1 className="hifi-font-display text-[30px] font-bold leading-tight text-[var(--hf-text)] lg:text-[34px]">

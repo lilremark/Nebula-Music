@@ -385,7 +385,7 @@ export const HiFiConsoleShell: React.FC = () => {
                             },
                           })
                         }
-                        className="hifi-icon-btn"
+                        className="hifi-icon-btn nebula-topbar-menu"
                         aria-label="Toggle sidebar"
                       >
                         <PanelLeft className="h-3.5 w-3.5" />

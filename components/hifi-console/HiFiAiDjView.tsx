@@ -157,7 +157,7 @@ export const HiFiAiDjView: React.FC = () => {
               type="button"
               onClick={() => setView('SETTINGS', 'settings-ai-dj')}
               className="hifi-cta-secondary !px-3.5"
-              aria-label="AI DJ settings"
+              aria-label="DJ settings"
             >
               <Settings2 className="h-4 w-4" />
               <span>Settings</span>

@@ -93,6 +93,16 @@ type SettingsTabId =
   | 'ai-dj'
   | 'desktop';
 
+const TAB_DOM_IDS: Record<SettingsTabId, string> = {
+  connection: 'settings-server-connection-tab',
+  sound: 'settings-equalizer-tab',
+  appearance: 'settings-appearance-tab',
+  shortcuts: 'settings-shortcuts-tab',
+  integrations: 'settings-stream-deck-tab',
+  'ai-dj': 'settings-ai-dj-tab',
+  desktop: 'settings-desktop-integration-tab',
+};
+
 const EQ_BAND_KEYS = ['32', '64', '125', '250', '500', '1k', '2k', '4k', '8k', '16k'] as const;
 
 const SHORTCUT_KEY_NAMES: Record<string, string> = {
@@ -1149,15 +1159,34 @@ export const HiFiSettingsView: React.FC = () => {
         role="tablist"
         aria-label="Settings sections"
       >
-        {tabs.map((tab) => {
+        {tabs.map((tab, idx) => {
           const Icon = tab.icon;
           const active = activeTab === tab.id;
           return (
             <button
               key={tab.id}
+              id={TAB_DOM_IDS[tab.id]}
               type="button"
               role="tab"
               aria-selected={active}
+              tabIndex={active ? 0 : -1}
+              onKeyDown={(e) => {
+                const next =
+                  e.key === 'ArrowRight'
+                    ? (idx + 1) % tabs.length
+                    : e.key === 'ArrowLeft'
+                      ? (idx - 1 + tabs.length) % tabs.length
+                      : e.key === 'Home'
+                        ? 0
+                        : e.key === 'End'
+                          ? tabs.length - 1
+                          : -1;
+                if (next < 0) return;
+                e.preventDefault();
+                setActiveTab(tabs[next].id);
+                setEditingKey(null);
+                document.getElementById(TAB_DOM_IDS[tabs[next].id])?.focus();
+              }}
               onClick={() => {
                 setActiveTab(tab.id);
                 setEditingKey(null);

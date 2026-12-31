@@ -138,6 +138,7 @@ export const HiFiRail: React.FC<HiFiRailProps> = React.memo(({ collapsed, onExpa
       <button
         key={key}
         type="button"
+        aria-label={label}
         data-active={isActive}
         onClick={onClick}
         className="hifi-rail-item hifi-no-drag"
@@ -155,7 +156,7 @@ export const HiFiRail: React.FC<HiFiRailProps> = React.memo(({ collapsed, onExpa
           />
         )}
         <Icon className={`h-4 w-4 shrink-0 ${isActive ? 'text-[var(--hf-text)]' : 'opacity-70'}`} />
-        {!collapsed && <span className="truncate">{label}</span>}
+        <span className={collapsed ? 'sr-only' : 'truncate'}>{label}</span>
       </button>
     );
 
@@ -171,7 +172,7 @@ export const HiFiRail: React.FC<HiFiRailProps> = React.memo(({ collapsed, onExpa
   };
 
   return (
-    <aside className="hifi-rail" aria-label="Primary navigation">
+    <aside id="app-navigation" className="hifi-rail nebula-rail" aria-label="Primary navigation">
       {/* Top Brand Strip (Draggable for frameless desktop window) */}
       <div
         className={`hifi-brand-row hifi-drag ${

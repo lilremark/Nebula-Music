@@ -192,7 +192,7 @@ export const HiFiInspector: React.FC<HiFiInspectorProps> = React.memo(({
       {/* Animated 3-Tab Segmented Switcher */}
       <div
         className="hifi-well hifi-no-drag mb-3 grid grid-cols-3 gap-1 p-1"
-        role="tablist"
+        role="group"
         aria-label="Inspector views"
       >
         {(
@@ -208,8 +208,7 @@ export const HiFiInspector: React.FC<HiFiInspectorProps> = React.memo(({
             <button
               key={tab.id}
               type="button"
-              role="tab"
-              aria-selected={isActive}
+              aria-pressed={isActive}
               onClick={() => onTabChange(tab.id)}
               className={`relative flex h-7 items-center justify-center gap-1.5 rounded-md text-[11.5px] font-semibold transition-colors ${
                 isActive ? 'text-[var(--hf-text)]' : 'text-[var(--hf-text-muted)] hover:text-[var(--hf-text)]'
