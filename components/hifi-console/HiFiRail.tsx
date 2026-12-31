@@ -19,7 +19,6 @@ import { useStore } from '@/context/Store';
 import { usePlatform } from '@/platform/PlatformContext';
 import { isLocalDjPlatform } from '@/platform/aiDjAvailability';
 import type { View } from '@/types';
-import { ScrollArea } from '@/components/shadcn/scroll-area';
 import { Separator } from '@/components/shadcn/separator';
 import {
   Collapsible,
@@ -144,17 +143,7 @@ export const HiFiRail: React.FC<HiFiRailProps> = React.memo(({ collapsed, onExpa
         className="hifi-rail-item hifi-no-drag"
         style={collapsed ? { justifyContent: 'center', padding: 0 } : undefined}
       >
-        {isActive && (
-          <motion.span
-            layoutId="hifi-rail-active"
-            className="hifi-rail-indicator"
-            transition={
-              reducedMotion
-                ? { duration: 0 }
-                : { type: 'spring', stiffness: 520, damping: 38 }
-            }
-          />
-        )}
+        {isActive && <span className="hifi-rail-indicator" aria-hidden="true" />}
         <Icon className={`h-4 w-4 shrink-0 ${isActive ? 'text-[var(--hf-text)]' : 'opacity-70'}`} />
         <span className={collapsed ? 'sr-only' : 'truncate'}>{label}</span>
       </button>
@@ -237,7 +226,7 @@ export const HiFiRail: React.FC<HiFiRailProps> = React.memo(({ collapsed, onExpa
       )}
 
       {/* Scrollable Navigation Sections */}
-      <ScrollArea className="flex-1 -mx-1 px-1">
+      <div className="hifi-rail-scroll">
         <nav className="space-y-0.5 py-1">
           {primaryNav.map((item) =>
             renderNavButton(
@@ -394,10 +383,7 @@ export const HiFiRail: React.FC<HiFiRailProps> = React.memo(({ collapsed, onExpa
                             className="hifi-rail-item hifi-no-drag"
                           >
                             {isActive && (
-                              <motion.span
-                                layoutId="hifi-rail-active"
-                                className="hifi-rail-indicator"
-                              />
+                              <span className="hifi-rail-indicator" aria-hidden="true" />
                             )}
                             {thumb ? (
                               <ArtworkImage
@@ -425,7 +411,7 @@ export const HiFiRail: React.FC<HiFiRailProps> = React.memo(({ collapsed, onExpa
             </Collapsible>
           </>
         )}
-      </ScrollArea>
+      </div>
 
       {/* Bottom Server & Settings Console Footer */}
       <div className="mt-auto pt-1">

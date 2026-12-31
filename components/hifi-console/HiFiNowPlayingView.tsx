@@ -124,13 +124,43 @@ export const HiFiNowPlayingView: React.FC<HiFiNowPlayingViewProps> = ({
   const currentSong = queue[currentSongIndex];
   const isWindows = platform?.info.os === 'win32';
 
+  const closeNowPlaying = useCallback(() => {
+    dragGestureRef.current.active = false;
+    setIsDraggingSheet(false);
+    dragY.set(0);
+    if (document.fullscreenElement) {
+      document.exitFullscreen?.().catch(() => undefined);
+    }
+    onClose();
+  }, [dragY, onClose]);
+
   useEffect(() => {
     if (isOpen) {
       setMode(initialMode);
       setControlsOpen(false);
+      setIsDraggingSheet(false);
       dragY.set(0);
     }
   }, [isOpen, initialMode, dragY]);
+
+  useEffect(() => {
+    const syncFs = () => setIsFullscreen(Boolean(document.fullscreenElement));
+    const resetDrag = () => {
+      if (dragGestureRef.current.active) {
+        dragGestureRef.current.active = false;
+        setIsDraggingSheet(false);
+        dragY.set(0);
+      }
+    };
+    document.addEventListener('fullscreenchange', syncFs);
+    window.addEventListener('blur', resetDrag);
+    document.addEventListener('visibilitychange', resetDrag);
+    return () => {
+      document.removeEventListener('fullscreenchange', syncFs);
+      window.removeEventListener('blur', resetDrag);
+      document.removeEventListener('visibilitychange', resetDrag);
+    };
+  }, [dragY]);
 
   const handleGrabPointerDown = (e: React.PointerEvent<HTMLButtonElement>) => {
     if (e.button !== 0) return;
@@ -173,7 +203,7 @@ export const HiFiNowPlayingView: React.FC<HiFiNowPlayingViewProps> = ({
     const currentPull = dragY.get();
     if (!g.moved) {
       // Quick click on the bar collapses cleanly
-      onClose();
+      closeNowPlaying();
       return;
     }
 
@@ -182,7 +212,7 @@ export const HiFiNowPlayingView: React.FC<HiFiNowPlayingViewProps> = ({
         duration: 0.18,
         ease: [0.32, 0.72, 0, 1],
         onComplete: () => {
-          onClose();
+          closeNowPlaying();
         },
       });
     } else {
@@ -391,7 +421,7 @@ export const HiFiNowPlayingView: React.FC<HiFiNowPlayingViewProps> = ({
             <div className="hifi-no-drag flex items-center gap-2">
               <button
                 type="button"
-                onClick={onClose}
+                onClick={closeNowPlaying}
                 className="flex h-8 w-8 items-center justify-center rounded-full text-white/80 transition-colors hover:bg-white/15 hover:text-white"
                 aria-label="Collapse Now Playing"
               >
