@@ -1,6 +1,6 @@
 # Docker Deployment
 
-This folder contains the production Docker setup for Nebula Music 3.0.0.
+This folder contains the production and beta Docker setup for Nebula Music (including Beta 4.0.0).
 
 The image uses:
 
@@ -34,8 +34,27 @@ http://localhost:8080
 ```
 
 The published image supports `linux/amd64` and `linux/arm64`. Use `latest` for
-stable releases or `beta` for the newest pre-release; every release is also
-tagged with its exact version.
+stable releases or `beta` for the newest pre-release (currently `4.0.0-beta.1`);
+every release is also tagged with its exact version.
+
+## Beta Image (Beta 4.0.0)
+
+Run the dedicated Beta Compose file:
+
+```bash
+docker compose -f docker/docker-compose.beta.yml up -d
+```
+
+Or pull and build locally for beta:
+
+```bash
+docker pull lilremark/nebula-music:beta
+# Local beta build:
+docker build \
+  --build-arg APP_VERSION=4.0.0-beta.1 \
+  -f docker/Dockerfile \
+  -t lilremark/nebula-music:beta .
+```
 
 ## Docker Compose
 

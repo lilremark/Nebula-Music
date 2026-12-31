@@ -21,6 +21,7 @@ import { BackgroundPicker, FontSelect, ThemePresetPicker } from '../components/a
 import { getBackgroundOption, getFontOption, getThemePreset } from '../constants/appearance';
 import { getUpdateAction } from '../components/updateAction';
 import { AiDjSettings } from '../components/AiDjSettings';
+import { ListenBrainzSettings } from '../components/ListenBrainzSettings';
 import {
     AutoEqIndexEntry,
     fetchAutoEqIndex,
@@ -825,6 +826,8 @@ export const SettingsView: React.FC = () => {
                                 </div>
                             </div>
                         </SettingPanel>)}
+
+                        {activeSettingsJump === 'settings-stream-deck' && <ListenBrainzSettings />}
 
                         {activeSettingsJump === 'settings-equalizer' && (<SettingPanel icon={Sliders} title="Equalizer" description="Shape playback with presets or individual frequency bands.">
                             <ToggleRow

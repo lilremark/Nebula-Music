@@ -9,6 +9,7 @@ import { getNavDrawerTopClass } from './drawerLayout';
 import { activeSidebarSection, openPlaylistId, resolveSidebarSections, toggleSidebarSection } from './sidebarSections';
 import logo from '../../logo.svg';
 import { ServerConnectionStatus } from './ServerConnectionStatus';
+import { ArtworkImage } from '../ArtworkImage';
 
 const appRegion = (region: 'drag' | 'no-drag'): CSSProperties =>
     ({ WebkitAppRegion: region }) as CSSProperties;
@@ -189,7 +190,7 @@ export const NavDrawer: React.FC<NavDrawerProps> = ({ isOpen, onClose }) => {
                                 {playlists.map(playlist => {
                                     const active = playlist.id === activePlaylistId;
                                     return <button key={playlist.id} type="button" className="nebula-drawer-playlist" title={playlist.name} aria-current={active ? 'page' : undefined} onClick={() => handleNavigate('PLAYLIST_DETAIL', playlist.id)}>
-                                        {playlist.coverArt ? <img src={service.getCoverArtUrl(playlist.coverArt, 48)} alt="" /> : <span><ListMusic size={16} aria-hidden="true" /></span>}
+                                        {playlist.coverArt ? <ArtworkImage src={service.getCoverArtUrl(playlist.coverArt, 48)} alt="" fallbackIcon="playlist" fallbackClassName="inline-flex items-center justify-center" iconClassName="w-4 h-4" /> : <span><ListMusic size={16} aria-hidden="true" /></span>}
                                         <span>{playlist.name}</span>
                                     </button>;
                                 })}

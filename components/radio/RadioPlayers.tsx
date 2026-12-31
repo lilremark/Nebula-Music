@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { Activity, ChevronDown, ExternalLink, Gauge, Maximize2, Minus, Music2, PanelRight, PanelRightClose, Pause, Play, Plus, Radio, Sliders, Square, Volume1, Volume2, VolumeX, X } from 'lucide-react';
 import { useStore } from '../../context/Store';
+import { usePlatform } from '../../platform/PlatformContext';
+import { ArtworkImage } from '../ArtworkImage';
 import { useAdaptiveColors } from '../../hooks/useAdaptiveColors';
 import { Visualizer } from '../Visualizer';
 import { VISUALIZER_MODES } from '../../types';
@@ -33,11 +35,13 @@ const RadioBadge = () => (
 
 const StationArt: React.FC<{ sizeClass: string; imageUrl?: string; label?: string }> = ({ sizeClass, imageUrl, label }) => {
     const { currentRadioStation } = useStore();
-    const artworkUrl = imageUrl || currentRadioStation?.imageUrl;
+    const platform = usePlatform();
+    const rawArtworkUrl = imageUrl || currentRadioStation?.imageUrl;
+    const artworkUrl = rawArtworkUrl ? (platform?.resolveMediaUrl(rawArtworkUrl) ?? rawArtworkUrl) : undefined;
     return (
         <div className={`${sizeClass} overflow-hidden rounded-lg bg-neutral-200 shadow-xl dark:bg-white/10`}>
             {artworkUrl ? (
-                <img src={artworkUrl} alt={label || ''} className="h-full w-full object-cover" />
+                <ArtworkImage src={artworkUrl} alt={label || ''} fallbackIcon="radio" className="h-full w-full object-cover" />
             ) : (
                 <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-primary/25 to-secondary/25">
                     <Radio className="h-1/2 w-1/2 text-primary" />
@@ -236,9 +240,11 @@ export const RadioFullPlayer: React.FC<{ isExpanded: boolean; onClose: () => voi
         radioPitch,
         setRadioPitch,
     } = useStore();
+    const platform = usePlatform();
     const [showRadioDspModal, setShowRadioDspModal] = useState(false);
     const { artworkUrl, title, artist, album, subtitle, radioMetadata, isRadioMetadataLoading } = useRadioDisplay();
-    const { colors } = useAdaptiveColors(artworkUrl);
+    const resolvedArtworkUrl = artworkUrl ? (platform?.resolveMediaUrl(artworkUrl) ?? artworkUrl) : undefined;
+    const { colors } = useAdaptiveColors(resolvedArtworkUrl);
     if (!currentRadioStation) return null;
 
     const cycleVisualizerMode = () => {
@@ -298,7 +304,7 @@ export const RadioFullPlayer: React.FC<{ isExpanded: boolean; onClose: () => voi
                 <div className="relative shrink-0 w-[min(380px,80vw,38vh)] min-[760px]:w-[min(480px,40vw,62vh)]">
                     <div className={`relative aspect-square overflow-hidden rounded-xl shadow-2xl transition-all duration-700 ${isRadioPlaying ? 'scale-100' : 'scale-95 opacity-80'}`}>
                         {artworkUrl ? (
-                            <img src={artworkUrl} alt={title} className="h-full w-full object-cover" />
+                            <ArtworkImage src={platform?.resolveMediaUrl(artworkUrl) ?? artworkUrl} alt={title} fallbackIcon="radio" className="h-full w-full object-cover" />
                         ) : (
                             <div className="flex h-full w-full items-center justify-center bg-white/10">
                                 <Radio className="h-1/2 w-1/2 text-white/70" />

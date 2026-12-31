@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 
 // Keep overlays outside animated views and inside the central content pane.
 export const ContentModal: React.FC<{
-  kind: 'search' | 'radio';
+  kind: 'search' | 'radio' | 'playlist-import';
   onDismiss: () => void;
   children: React.ReactNode;
 }> = ({ kind, onDismiss, children }) => createPortal(

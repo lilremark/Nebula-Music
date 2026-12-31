@@ -91,7 +91,7 @@ export class SubsonicService {
     return { token, salt };
   }
 
-  private buildUrl(method: string, params: Record<string, string> = {}): string {
+  private buildUrl(method: string, params: Record<string, string | string[]> = {}): string {
     if (!this.creds) return '';
     const { serverUrl } = this.creds;
 
@@ -118,7 +118,11 @@ export class SubsonicService {
       url.searchParams.set('f', 'json');
 
       Object.entries(params).forEach(([k, v]) => {
-        if (v !== undefined && v !== null) {
+        if (Array.isArray(v)) {
+          for (const item of v) {
+            if (item !== undefined && item !== null) url.searchParams.append(k, item);
+          }
+        } else if (v !== undefined && v !== null) {
           url.searchParams.set(k, v);
         }
       });
@@ -130,7 +134,7 @@ export class SubsonicService {
     }
   }
 
-  private async request(method: string, params: Record<string, string> = {}): Promise<SubsonicResponse> {
+  private async request(method: string, params: Record<string, string | string[]> = {}): Promise<SubsonicResponse> {
     const generation = this.credentialsGeneration;
     const url = this.buildUrl(method, params);
     if (!url) throw new Error('Subsonic credentials are not configured.');
@@ -189,11 +193,14 @@ export class SubsonicService {
 
   private stripHtml(html: string): string {
     if (!html) return '';
-    // Template contents stay inert: server-supplied images/iframes must never load.
-    const tmp = document.createElement('template');
-    tmp.innerHTML = html;
-    tmp.content.querySelectorAll('script, style').forEach(element => element.remove());
-    let text = tmp.content.textContent || '';
+    let text = html;
+    if (typeof document !== 'undefined') {
+      // Template contents stay inert: server-supplied images/iframes must never load.
+      const tmp = document.createElement('template');
+      tmp.innerHTML = html;
+      tmp.content.querySelectorAll('script, style').forEach(element => element.remove());
+      text = tmp.content.textContent || '';
+    }
     text = text.replace(/<[^>]*>?/gm, '');
     text = text.replace(/\s*Read more on Last\.fm.*/i, '');
     return text.trim();
@@ -283,6 +290,28 @@ export class SubsonicService {
     return false;
   }
 
+  private resolveExternalImageUrl(rawUrl?: string): string | undefined {
+    const trimmed = typeof rawUrl === 'string' ? rawUrl.trim() : '';
+    if (!trimmed) return undefined;
+    // Reject Last.fm's broken default white-star placeholder image.
+    if (trimmed.includes('2a96cbd8b46e442fc41c2b86b821562f')) return undefined;
+    if (trimmed.startsWith('data:') || trimmed.startsWith('blob:')) return trimmed;
+    if (trimmed.startsWith('//')) return this.transport.resolveMediaUrl(`https:${trimmed}`);
+    if (/^https?:\/\//i.test(trimmed)) return this.transport.resolveMediaUrl(trimmed);
+    if (trimmed.startsWith('/')) {
+      if (this.creds?.serverUrl) {
+        try {
+          const resolved = new URL(trimmed, this.creds.serverUrl).toString();
+          return this.transport.resolveMediaUrl(resolved);
+        } catch {
+          return this.transport.resolveMediaUrl(trimmed);
+        }
+      }
+      return this.transport.resolveMediaUrl(trimmed);
+    }
+    return undefined;
+  }
+
   private mapSong(s: any): ISong {
     return {
       id: s.id,
@@ -292,7 +321,7 @@ export class SubsonicService {
       albumId: s.albumId || s.parent,
       artist: s.artist,
       artistId: s.artistId,
-      coverArt: s.coverArt || s.id,
+      coverArt: s.coverArt || s.albumId || s.parent || s.id,
       duration: s.duration,
       track: s.track,
       discNumber: s.discNumber,
@@ -554,30 +583,41 @@ export class SubsonicService {
 
     const cacheKey = this.scopedCacheKey(`artist_info_${id}`);
     const cached = await this.getCachedResponse(cacheKey, 1440); // 24 hours
-    if (cached) return cached;
+    if (cached) {
+      return {
+        bio: cached.bio,
+        image: this.resolveExternalImageUrl(cached.image),
+      };
+    }
 
-    let bio, image;
+    let bio: string | undefined;
+    let rawImage: string | undefined;
+    const pickImage = (info: any): string | undefined =>
+      [info?.largeImageUrl, info?.mediumImageUrl, info?.smallImageUrl]
+        .find((u): u is string => typeof u === 'string' && u.trim().length > 0 && !u.includes('2a96cbd8b46e442fc41c2b86b821562f'));
+
     try {
       const response = await this.request('getArtistInfo2.view', { id });
       const info = response.artistInfo2;
       if (info) {
         bio = this.stripHtml(info.biography);
-        image = info.largeImageUrl || info.mediumImageUrl || info.smallImageUrl;
+        rawImage = pickImage(info);
       }
     } catch (e) { }
-    if ((!bio || !image) && name) {
+    if ((!bio || !rawImage) && name) {
       try {
         const response = await this.request('getArtistInfo.view', { artist: name });
         const info = response.artistInfo;
         if (info) {
           if (!bio) bio = this.stripHtml(info.biography);
-          if (!image) image = info.largeImageUrl || info.mediumImageUrl || info.smallImageUrl;
+          if (!rawImage) rawImage = pickImage(info);
         }
       } catch (e) { }
     }
 
+    const image = this.resolveExternalImageUrl(rawImage);
     const result = { bio, image };
-    if (bio || image) await this.cacheResponse(cacheKey, result);
+    if (bio || image) await this.cacheResponse(cacheKey, { bio, image: rawImage });
     return result;
   }
 
@@ -760,8 +800,47 @@ export class SubsonicService {
       const p = response.playlist;
       if (!p) return null;
       const songs = (p.entry || []).map((s: any) => this.mapSong(s));
-      return { id: p.id, name: p.name, comment: p.comment, owner: p.owner, public: p.public, songCount: p.songCount || songs.length, duration: p.duration, created: p.created, coverArt: p.coverArt, songs };
+      const coverArt = p.coverArt || songs[0]?.coverArt || songs[0]?.id;
+      return { id: p.id, name: p.name, comment: p.comment, owner: p.owner, public: p.public, songCount: p.songCount || songs.length, duration: p.duration, created: p.created, coverArt, songs };
     } catch (e) { return null; }
+  }
+
+  async createServerPlaylist(name: string, songIds: string[]): Promise<IPlaylist | null> {
+    const trimmedName = name.trim();
+    if (!trimmedName) return null;
+    if (this.isDemo || !this.creds) return null;
+
+    const BATCH = 50;
+    const firstBatch = songIds.slice(0, BATCH);
+    try {
+      const response = await this.request('createPlaylist.view', {
+        name: trimmedName,
+        ...(firstBatch.length > 0 ? { songId: firstBatch } : {}),
+      });
+      let playlistId: string | undefined = response?.playlist?.id;
+
+      if (!playlistId) {
+        const all = await this.getPlaylists();
+        const match = [...all].reverse().find(p => p.name === trimmedName);
+        playlistId = match?.id;
+      }
+      if (!playlistId) return null;
+
+      for (let offset = BATCH; offset < songIds.length; offset += BATCH) {
+        const chunk = songIds.slice(offset, offset + BATCH);
+        if (chunk.length > 0) {
+          await this.request('updatePlaylist.view', {
+            playlistId,
+            songIdToAdd: chunk,
+          });
+        }
+      }
+
+      return await this.getPlaylist(playlistId);
+    } catch (e) {
+      console.error('Failed to create server playlist', e);
+      return null;
+    }
   }
 
   getStreamUrl(songId: string, suffix?: string): string {
@@ -809,23 +888,29 @@ export class SubsonicService {
   }
 
   getCoverArtUrl(id: string, size: number = 300): string {
-    if (!id) return this.transport.resolveMediaUrl('https://picsum.photos/300/300?grayscale');
-    if (id.startsWith('http') || id.startsWith('/')) return this.transport.resolveMediaUrl(id);
-    const cacheKey = `${id}:${size}:${this.creds?.serverUrl || 'demo'}`;
+    const trimmed = typeof id === 'string' ? id.trim() : '';
+    if (!trimmed) {
+      return this.isDemo ? this.transport.resolveMediaUrl('https://picsum.photos/300/300?grayscale') : '';
+    }
+    if (trimmed.startsWith('data:') || trimmed.startsWith('blob:')) return trimmed;
+    if (trimmed.startsWith('http://') || trimmed.startsWith('https://') || trimmed.startsWith('//') || trimmed.startsWith('/')) {
+      return this.resolveExternalImageUrl(trimmed) ?? '';
+    }
+    const cacheKey = `${trimmed}:${size}:${this.creds?.serverUrl || 'demo'}`;
     const cached = this.coverArtUrlCache.get(cacheKey);
     if (cached) return cached;
 
     if (this.isDemo) {
-      const song = MOCK_SONGS.find(s => s.id === id);
-      const album = MOCK_ALBUMS.find(a => a.id === id);
-      const artist = MOCK_ARTISTS.find(a => a.id === id);
+      const song = MOCK_SONGS.find(s => s.id === trimmed);
+      const album = MOCK_ALBUMS.find(a => a.id === trimmed);
+      const artist = MOCK_ARTISTS.find(a => a.id === trimmed);
       const url = song?.coverArt || album?.coverArt || artist?.coverArt;
       const coverUrl = url && url.startsWith('http') ? url : 'https://picsum.photos/300/300';
       const resolved = this.transport.resolveMediaUrl(coverUrl);
       this.setCachedUrl(this.coverArtUrlCache, cacheKey, resolved);
       return resolved;
     }
-    const coverUrl = this.transport.resolveMediaUrl(this.buildUrl('getCoverArt.view', { id, size: size.toString() }));
+    const coverUrl = this.transport.resolveMediaUrl(this.buildUrl('getCoverArt.view', { id: trimmed, size: size.toString() }));
     this.setCachedUrl(this.coverArtUrlCache, cacheKey, coverUrl);
     return coverUrl;
   }

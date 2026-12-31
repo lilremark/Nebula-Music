@@ -1,0 +1,63 @@
+# Builds and publishes the multi-architecture `lilremark/nebula-music:beta`
+# Docker Hub image whenever the `beta` branch is updated (and on manual runs).
+name: Docker Beta Image
+
+on:
+  push:
+    branches:
+      - beta
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docker-beta-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  docker-beta:
+    name: Build & publish beta Docker image (linux/amd64, linux/arm64)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    env:
+      IMAGE: lilremark/nebula-music
+      HAS_DOCKERHUB_CREDENTIALS: ${{ secrets.DOCKERHUB_USERNAME != '' && secrets.DOCKERHUB_TOKEN != '' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 24
+          cache: npm
+      - name: Read beta version
+        id: meta
+        shell: bash
+        run: |
+          node scripts/releaseVersion.mjs
+          version="$(node -p "require('./package.json').version")"
+          push=false
+          if [[ "${HAS_DOCKERHUB_CREDENTIALS}" == "true" ]]; then
+            push=true
+          fi
+          tags="${IMAGE}:beta,${IMAGE}:${version}"
+          printf 'version=%s\ntags=%s\npush=%s\n' "${version}" "${tags}" "${push}" >> "${GITHUB_OUTPUT}"
+          echo "Beta Docker tags: ${tags} (push: ${push})"
+      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - if: steps.meta.outputs.push == 'true'
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: docker/Dockerfile
+          platforms: linux/amd64,linux/arm64
+          build-args: APP_VERSION=${{ steps.meta.outputs.version }}
+          tags: ${{ steps.meta.outputs.tags }}
+          push: ${{ steps.meta.outputs.push == 'true' }}

@@ -339,6 +339,8 @@ export const StreamDeckBridgeProvider: React.FC<React.PropsWithChildren> = ({ ch
     void createSanitizedArtwork(
       service.getCoverArtUrl(song.coverArt || song.id, 256),
       controller.signal,
+      undefined,
+      platform?.proxyImageUrl,
     ).then((data) => {
       if (controller.signal.aborted || artworkRef.current.trackId !== trackId) return;
       artworkRef.current = { trackId, data };

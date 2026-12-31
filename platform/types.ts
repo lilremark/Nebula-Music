@@ -57,6 +57,14 @@ export interface PlaybackTransport {
   sendCommand(envelope: DesktopCommandEnvelope): void;
 }
 
+export interface PlaylistPageFetchResult {
+  ok: boolean;
+  status: number;
+  finalUrl: string;
+  text: string;
+  error?: string;
+}
+
 export interface JsonFetchResult {
   status: number;
   statusText: string;
@@ -123,4 +131,9 @@ export interface Platform {
   /** Rewrites a media URL to the desktop proxy (or identity on web) so audio
    * and cover art load through the main process. */
   resolveMediaUrl(url: string): string;
+  /** Rewrites any http(s) image URL through the desktop proxy as a fallback
+   * when direct loads fail due to CORP/CORS headers. Identity on web. */
+  proxyImageUrl?(url: string): string;
+  /** Desktop-only allowlisted fetcher for public Spotify & Apple Music playlist HTML. */
+  fetchPlaylistPage?(url: string): Promise<PlaylistPageFetchResult>;
 }

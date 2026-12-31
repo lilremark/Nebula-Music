@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { Edit3, Globe2, Play, Plus, Radio, Save, Trash2, X } from 'lucide-react';
 import { useStore } from '../context/Store';
+import { usePlatform } from '../platform/PlatformContext';
+import { ArtworkImage } from '../components/ArtworkImage';
 import { IRadioStation } from '../types';
 import { ContentModal } from '../components/ContentModal';
 
@@ -24,6 +26,7 @@ export const InternetRadioView: React.FC = () => {
         deleteRadioStation,
     } = useStore();
 
+    const platform = usePlatform();
     const [form, setForm] = useState(emptyForm);
     const [editingId, setEditingId] = useState<string | null>(null);
     const [isStationModalOpen, setIsStationModalOpen] = useState(false);
@@ -115,7 +118,7 @@ export const InternetRadioView: React.FC = () => {
                                 <div className="flex items-start gap-4">
                                     <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-neutral-200 dark:bg-white/10">
                                         {station.imageUrl ? (
-                                            <img src={station.imageUrl} alt="" className="h-full w-full object-cover" />
+                                            <ArtworkImage src={platform?.resolveMediaUrl(station.imageUrl) ?? station.imageUrl} alt="" fallbackIcon="radio" className="h-full w-full object-cover" />
                                         ) : (
                                             <Radio className="h-7 w-7 text-primary" />
                                         )}
@@ -178,84 +181,86 @@ export const InternetRadioView: React.FC = () => {
                         aria-modal="true"
                         aria-labelledby="nebula-station-modal-title"
                         onSubmit={submitStation}
-                        className="relative flex w-full max-w-2xl flex-col overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-2xl dark:border-white/10 dark:bg-neutral-950"
+                        className="nebula-modal relative w-full max-w-2xl max-h-full animate-scale-in"
                     >
-                        <div className="flex items-center justify-between border-b border-neutral-200 p-5 dark:border-white/10">
-                            <div>
-                                <h2 id="nebula-station-modal-title" className="text-lg font-bold text-neutral-900 dark:text-white">{editingId ? 'Edit Station' : 'New Station'}</h2>
+                        <div className="nebula-modal-header">
+                            <div className="nebula-modal-heading">
+                                <h2 id="nebula-station-modal-title" className="nebula-modal-title">{editingId ? 'Edit Station' : 'New Station'}</h2>
                             </div>
                             <button
                                 type="button"
                                 onClick={resetForm}
-                                className="rounded-lg p-2 text-neutral-500 transition hover:bg-neutral-200 hover:text-neutral-900 dark:text-white/60 dark:hover:bg-white/10 dark:hover:text-white"
+                                className="nebula-modal-close"
                                 aria-label="Close station modal"
                             >
-                                <X className="h-5 w-5" />
+                                <X aria-hidden="true" />
                             </button>
                         </div>
 
-                        <div className="grid gap-4 p-5 md:grid-cols-2">
+                        <div className="nebula-modal-body custom-scrollbar grid gap-4 p-5 md:grid-cols-2">
                             <label className="block">
-                                <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-neutral-500 dark:text-white/50">Station Name</span>
+                                <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-[var(--next-muted)]">Station Name</span>
                                 <input
                                     autoFocus
                                     value={form.name}
                                     onChange={(e) => setForm(prev => ({ ...prev, name: e.target.value }))}
                                     placeholder="Station name"
-                                    className="w-full rounded-lg border border-neutral-300 bg-neutral-100 px-3 py-2 text-sm text-neutral-900 outline-hidden focus:ring-2 focus:ring-primary/50 dark:border-white/10 dark:bg-neutral-900 dark:text-white"
+                                    className="nebula-control-input w-full"
                                 />
                             </label>
                             <label className="block">
-                                <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-neutral-500 dark:text-white/50">Genre</span>
+                                <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-[var(--next-muted)]">Genre</span>
                                 <input
                                     value={form.genre}
                                     onChange={(e) => setForm(prev => ({ ...prev, genre: e.target.value }))}
                                     placeholder="Genre"
-                                    className="w-full rounded-lg border border-neutral-300 bg-neutral-100 px-3 py-2 text-sm text-neutral-900 outline-hidden focus:ring-2 focus:ring-primary/50 dark:border-white/10 dark:bg-neutral-900 dark:text-white"
+                                    className="nebula-control-input w-full"
                                 />
                             </label>
                             <label className="block md:col-span-2">
-                                <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-neutral-500 dark:text-white/50">Stream URL</span>
+                                <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-[var(--next-muted)]">Stream URL</span>
                                 <input
                                     value={form.streamUrl}
                                     onChange={(e) => setForm(prev => ({ ...prev, streamUrl: e.target.value }))}
                                     placeholder="https://example.com/stream.mp3"
-                                    className="w-full rounded-lg border border-neutral-300 bg-neutral-100 px-3 py-2 text-sm text-neutral-900 outline-hidden focus:ring-2 focus:ring-primary/50 dark:border-white/10 dark:bg-neutral-900 dark:text-white"
+                                    className="nebula-control-input w-full"
                                 />
                             </label>
                             <label className="block">
-                                <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-neutral-500 dark:text-white/50">Logo URL</span>
+                                <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-[var(--next-muted)]">Logo URL</span>
                                 <input
                                     value={form.imageUrl}
                                     onChange={(e) => setForm(prev => ({ ...prev, imageUrl: e.target.value }))}
                                     placeholder="https://example.com/logo.jpg"
-                                    className="w-full rounded-lg border border-neutral-300 bg-neutral-100 px-3 py-2 text-sm text-neutral-900 outline-hidden focus:ring-2 focus:ring-primary/50 dark:border-white/10 dark:bg-neutral-900 dark:text-white"
+                                    className="nebula-control-input w-full"
                                 />
                             </label>
                             <label className="block">
-                                <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-neutral-500 dark:text-white/50">Homepage URL</span>
+                                <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-[var(--next-muted)]">Homepage URL</span>
                                 <input
                                     value={form.homepageUrl}
                                     onChange={(e) => setForm(prev => ({ ...prev, homepageUrl: e.target.value }))}
                                     placeholder="https://example.com"
-                                    className="w-full rounded-lg border border-neutral-300 bg-neutral-100 px-3 py-2 text-sm text-neutral-900 outline-hidden focus:ring-2 focus:ring-primary/50 dark:border-white/10 dark:bg-neutral-900 dark:text-white"
+                                    className="nebula-control-input w-full"
                                 />
                             </label>
                         </div>
 
-                        <div className="flex justify-end gap-2 border-t border-neutral-200 p-5 dark:border-white/10">
+                        <div className="nebula-modal-footer">
                             <button
                                 type="button"
                                 onClick={resetForm}
-                                className="inline-flex items-center justify-center gap-2 rounded-lg bg-neutral-200 px-4 py-2 text-sm font-bold text-neutral-900 transition hover:bg-neutral-300 dark:bg-white/10 dark:text-white dark:hover:bg-white/20"
+                                className="nebula-control-button"
+                                data-variant="quiet"
                             >
                                 Cancel
                             </button>
                             <button
                                 type="submit"
-                                className="inline-flex items-center justify-center gap-2 rounded-lg bg-neutral-900 px-4 py-2 text-sm font-bold text-white transition hover:bg-neutral-800 dark:bg-white dark:text-black dark:hover:bg-primary dark:hover:text-white"
+                                className="nebula-control-button"
+                                data-variant="primary"
                             >
-                                {editingId ? <Save className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
+                                {editingId ? <Save aria-hidden="true" /> : <Plus aria-hidden="true" />}
                                 {editingId ? 'Save Station' : 'Add Station'}
                             </button>
                         </div>

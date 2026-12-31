@@ -1,0 +1,589 @@
+/* Scoped styles for Nebula Music — Cider-Inspired Design Concepts */
+
+.nebula-cider-lab {
+  --nc-outer-bg: #050507;
+  --nc-rail-bg: #060608;
+  --nc-stage-bg: #0a0a0c;
+  --nc-stage-radius: 16px;
+  --nc-card-radius: 12px;
+  --nc-control-radius: 9999px;
+  --nc-border: rgba(255, 255, 255, 0.08);
+  --nc-border-strong: rgba(255, 255, 255, 0.14);
+  --nc-text: #f5f5f7;
+  --nc-text-muted: rgba(245, 245, 247, 0.58);
+  --nc-text-faint: rgba(245, 245, 247, 0.36);
+  --nc-dock-bg: rgba(14, 14, 17, 0.84);
+  --nc-dock-radius: 18px;
+  --nc-dock-inner-bg: rgba(255, 255, 255, 0.055);
+  --nc-hover: rgba(255, 255, 255, 0.06);
+  --nc-active: rgba(255, 255, 255, 0.1);
+
+  height: 100vh;
+  width: 100vw;
+  display: flex;
+  flex-direction: column;
+  background: var(--nc-outer-bg);
+  color: var(--nc-text);
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  overflow: hidden;
+  user-select: none;
+}
+
+/* Concept 02 — Nebula Atmospheric */
+.nebula-cider-lab[data-concept='atmospheric'] {
+  --nc-outer-bg: #060609;
+  --nc-rail-bg: #08080c;
+  --nc-stage-bg: #0b0b10;
+  --nc-stage-radius: 18px;
+  --nc-card-radius: 14px;
+  --nc-dock-bg: rgba(18, 16, 22, 0.78);
+  --nc-dock-radius: 20px;
+  --nc-border: rgba(255, 255, 255, 0.09);
+}
+
+/* Concept 03 — Hi-Fi Console */
+.nebula-cider-lab[data-concept='console'] {
+  --nc-outer-bg: #070708;
+  --nc-rail-bg: #0a0a0b;
+  --nc-stage-bg: #0d0d0f;
+  --nc-stage-radius: 10px;
+  --nc-card-radius: 8px;
+  --nc-control-radius: 8px;
+  --nc-dock-bg: rgba(13, 13, 16, 0.92);
+  --nc-dock-radius: 12px;
+  --nc-border: rgba(255, 255, 255, 0.1);
+  --nc-border-strong: rgba(255, 255, 255, 0.18);
+}
+
+/* Concept 04 — Velvet Horizon */
+.nebula-cider-lab[data-concept='horizon'] {
+  --nc-outer-bg: #0c0b0e;
+  --nc-rail-bg: #0e0d11;
+  --nc-stage-bg: #121116;
+  --nc-stage-radius: 22px;
+  --nc-card-radius: 16px;
+  --nc-dock-bg: rgba(22, 20, 27, 0.84);
+  --nc-dock-radius: 24px;
+  --nc-border: rgba(255, 245, 240, 0.085);
+}
+
+/* Top Concept Chooser Bar (Dev Lab Switcher) */
+.nc-lab-switcher {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 14px;
+  background: #030304;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  flex-shrink: 0;
+  z-index: 40;
+}
+
+.nc-lab-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.nc-lab-pills {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.nc-lab-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.03);
+  color: rgba(255, 255, 255, 0.68);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 150ms ease, color 150ms ease, border-color 150ms ease;
+}
+
+.nc-lab-pill:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+}
+
+.nc-lab-pill[data-active='true'] {
+  background: var(--nc-accent-pill);
+  color: var(--nc-accent-ink);
+  border-color: transparent;
+  font-weight: 600;
+}
+
+/* Main 3-Panel Shell */
+.nc-shell {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 222px minmax(0, 1fr) 304px;
+  gap: 0;
+  background: var(--nc-outer-bg);
+  transition: grid-template-columns 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.nc-shell[data-rail='collapsed'] {
+  grid-template-columns: 64px minmax(0, 1fr) 304px;
+}
+
+.nc-shell[data-queue='closed'] {
+  grid-template-columns: 222px minmax(0, 1fr) 0px;
+}
+
+.nc-shell[data-rail='collapsed'][data-queue='closed'] {
+  grid-template-columns: 64px minmax(0, 1fr) 0px;
+}
+
+/* Left Sidebar */
+.nc-rail {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--nc-rail-bg);
+  padding: 12px 10px 10px;
+  gap: 10px;
+  overflow: hidden;
+}
+
+.nc-nav-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  height: 34px;
+  padding: 0 10px;
+  border-radius: 9px;
+  font-size: 13px;
+  font-weight: 500;
+  color: rgba(245, 245, 247, 0.78);
+  background: transparent;
+  border: 0;
+  text-align: left;
+  cursor: pointer;
+  transition: background 140ms ease, color 140ms ease;
+}
+
+.nc-nav-item:hover {
+  background: var(--nc-hover);
+  color: #fff;
+}
+
+.nc-nav-item[data-active='true'] {
+  background: var(--nc-active);
+  color: #fff;
+  font-weight: 600;
+}
+
+.nebula-cider-lab[data-concept='horizon'] .nc-nav-item {
+  border-radius: 999px;
+}
+
+.nebula-cider-lab[data-concept='horizon'] .nc-nav-item[data-active='true'] {
+  background: var(--nc-accent-soft);
+  color: var(--nc-accent-pill);
+}
+
+.nebula-cider-lab[data-concept='console'] .nc-nav-item {
+  border-radius: 6px;
+}
+
+.nebula-cider-lab[data-concept='console'] .nc-nav-item[data-active='true'] {
+  background: rgba(255, 255, 255, 0.08);
+  box-shadow: inset 2px 0 0 var(--nc-accent-pill);
+}
+
+/* Framed Center Stage */
+.nc-stage-wrap {
+  padding: 8px 0 8px 2px;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+}
+
+.nc-stage {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--nc-stage-radius);
+  border: 1px solid var(--nc-border);
+  background: var(--nc-stage-bg);
+  overflow: hidden;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+}
+
+/* Adaptive Album Art Wash (Signature Cider Atmospheric Header) */
+.nc-ambient-wash {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 450px;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 88% 72% at 32% 8%, var(--nc-wash-primary) 0%, transparent 72%),
+    radial-gradient(ellipse 68% 64% at 78% 12%, var(--nc-wash-secondary) 0%, transparent 74%),
+    linear-gradient(180deg, rgba(0, 0, 0, 0.04) 0%, var(--nc-stage-bg) 100%);
+  transition: background 420ms ease;
+}
+
+.nebula-cider-lab[data-concept='atmospheric'] .nc-ambient-wash {
+  height: 520px;
+  background:
+    radial-gradient(ellipse 96% 80% at 28% 4%, var(--nc-wash-primary) 0%, transparent 74%),
+    radial-gradient(ellipse 75% 70% at 86% 18%, var(--nc-wash-secondary) 0%, transparent 78%),
+    linear-gradient(180deg, rgba(0, 0, 0, 0.02) 0%, var(--nc-stage-bg) 100%);
+}
+
+.nebula-cider-lab[data-concept='console'] .nc-ambient-wash {
+  height: 390px;
+  opacity: 0.72;
+}
+
+.nebula-cider-lab[data-concept='horizon'] .nc-ambient-wash {
+  height: 490px;
+  background:
+    radial-gradient(ellipse 72% 68% at 22% 18%, var(--nc-wash-primary) 0%, transparent 68%),
+    radial-gradient(ellipse 64% 62% at 74% 8%, var(--nc-wash-secondary) 0%, transparent 72%),
+    linear-gradient(180deg, transparent 0%, var(--nc-stage-bg) 100%);
+}
+
+/* Stage Top Bar */
+.nc-stage-topbar {
+  position: relative;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px 6px;
+}
+
+.nc-glass-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 30px;
+  width: 30px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(0, 0, 0, 0.28);
+  color: rgba(255, 255, 255, 0.82);
+  backdrop-filter: blur(12px);
+  cursor: pointer;
+  transition: background 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+.nc-glass-btn:hover {
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+}
+
+.nc-glass-btn[data-active='true'] {
+  background: rgba(255, 255, 255, 0.14);
+  border-color: var(--nc-accent-border);
+  box-shadow: 0 0 18px var(--nc-ring-glow);
+  color: #fff;
+}
+
+.nebula-cider-lab[data-concept='console'] .nc-glass-btn {
+  border-radius: 7px;
+}
+
+/* Hero Cover & Title */
+.nc-hero {
+  position: relative;
+  z-index: 5;
+  display: flex;
+  align-items: flex-end;
+  gap: 24px;
+  padding: 12px 28px 26px;
+}
+
+.nc-cover-wrap {
+  position: relative;
+  width: 214px;
+  height: 214px;
+  flex-shrink: 0;
+}
+
+.nebula-cider-lab[data-concept='horizon'] .nc-cover-wrap::before {
+  content: '';
+  position: absolute;
+  inset: 14px -10px -14px;
+  border-radius: 22px;
+  background: var(--nc-wash-primary);
+  filter: blur(32px);
+  opacity: 0.65;
+  z-index: 0;
+}
+
+.nc-cover-img {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: var(--nc-card-radius);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 22px 48px rgba(0, 0, 0, 0.52);
+}
+
+.nc-album-title {
+  font-family: 'Manrope', 'Inter', sans-serif;
+  font-size: clamp(28px, 3vw, 40px);
+  font-weight: 800;
+  letter-spacing: -0.032em;
+  line-height: 1.06;
+  color: #fff;
+  margin: 0;
+}
+
+.nc-meta-group {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(0, 0, 0, 0.28);
+  backdrop-filter: blur(10px);
+  overflow: hidden;
+}
+
+.nebula-cider-lab[data-concept='console'] .nc-meta-group {
+  border-radius: 6px;
+}
+
+.nc-meta-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: rgba(255, 255, 255, 0.8);
+}
+
+.nc-meta-chip + .nc-meta-chip {
+  border-left: 1px solid rgba(255, 255, 255, 0.11);
+}
+
+/* Primary Artwork-Tinted Action Pills */
+.nc-accent-pill-btn {
+  height: 36px;
+  padding: 0 22px;
+  border-radius: var(--nc-control-radius);
+  background: var(--nc-accent-pill);
+  color: var(--nc-accent-ink);
+  font-size: 13px;
+  font-weight: 700;
+  border: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  transition: transform 120ms ease, background 150ms ease;
+}
+
+.nc-accent-pill-btn:hover {
+  background: var(--nc-accent-pill-hover);
+  transform: translateY(-1px);
+}
+
+.nc-accent-pill-btn:active {
+  transform: scale(0.98);
+}
+
+/* Tracklist */
+.nc-track-row {
+  display: grid;
+  grid-template-columns: 18px 28px minmax(0, 1fr) 26px 46px 52px 32px;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.045);
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background 120ms ease;
+}
+
+.nc-track-row:hover {
+  background: rgba(255, 255, 255, 0.055);
+}
+
+.nc-track-row[data-playing='true'] {
+  background: rgba(255, 255, 255, 0.075);
+}
+
+/* Animated Equalizer Bars for Playing Track */
+.nc-eq {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 13px;
+  width: 14px;
+}
+
+.nc-eq i {
+  display: block;
+  width: 3px;
+  border-radius: 99px;
+  background: var(--nc-accent-pill);
+  animation: ncEqBounce 950ms ease-in-out infinite;
+}
+
+.nc-eq i:nth-child(1) {
+  height: 60%;
+  animation-delay: 0ms;
+}
+.nc-eq i:nth-child(2) {
+  height: 100%;
+  animation-delay: -260ms;
+}
+.nc-eq i:nth-child(3) {
+  height: 45%;
+  animation-delay: -520ms;
+}
+
+.nc-eq[data-paused='true'] i {
+  animation-play-state: paused;
+  height: 35%;
+}
+
+@keyframes ncEqBounce {
+  0%, 100% { transform: scaleY(0.32); }
+  50% { transform: scaleY(1); }
+}
+
+/* Floating Smoked-Glass Transport Dock */
+.nc-dock-anchor {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: 14px;
+  z-index: 25;
+  pointer-events: none;
+}
+
+.nc-dock {
+  pointer-events: auto;
+  border-radius: var(--nc-dock-radius);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: var(--nc-dock-bg);
+  backdrop-filter: blur(28px) saturate(140%);
+  -webkit-backdrop-filter: blur(28px) saturate(140%);
+  box-shadow:
+    0 20px 50px rgba(0, 0, 0, 0.68),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  padding: 8px 16px 10px;
+}
+
+.nebula-cider-lab[data-concept='atmospheric'] .nc-dock {
+  border-color: var(--nc-accent-border);
+  box-shadow:
+    0 20px 54px rgba(0, 0, 0, 0.72),
+    0 0 0 1px rgba(255, 255, 255, 0.04),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+
+/* Concept 04 — Detached Dual-Capsule Dock */
+.nc-dock-detached {
+  pointer-events: auto;
+  display: grid;
+  grid-template-columns: auto minmax(260px, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+}
+
+.nc-dock-capsule {
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(20, 18, 25, 0.86);
+  backdrop-filter: blur(28px) saturate(145%);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.62), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  padding: 8px 14px;
+}
+
+/* Waveform Scrubber (Concept 02) */
+.nc-waveform-bar {
+  display: flex;
+  align-items: center;
+  gap: 2.5px;
+  height: 18px;
+  flex: 1;
+  cursor: pointer;
+}
+
+.nc-waveform-bar span {
+  flex: 1;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.2);
+  transition: background 120ms ease, transform 120ms ease;
+}
+
+.nc-waveform-bar span[data-filled='true'] {
+  background: var(--nc-accent-pill);
+}
+
+/* Right Queue Panel */
+.nc-queue-panel {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--nc-rail-bg);
+  padding: 8px 12px 10px;
+  overflow: hidden;
+}
+
+.nc-queue-row {
+  display: grid;
+  grid-template-columns: 20px 36px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px;
+  border-radius: 9px;
+  cursor: pointer;
+  transition: background 120ms ease;
+}
+
+.nc-queue-row:hover {
+  background: var(--nc-hover);
+}
+
+/* Shadcn Slider Override inside Cider Lab */
+.nc-slider [data-orientation='horizontal'] {
+  height: 4px;
+}
+.nc-slider span[role='slider'] {
+  width: 11px;
+  height: 11px;
+  background: #fff;
+  border: 0;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+  opacity: 0;
+  transition: opacity 120ms ease, transform 120ms ease;
+}
+.nc-slider:hover span[role='slider'],
+.nc-slider:focus-within span[role='slider'] {
+  opacity: 1;
+}
+
+.nc-slider-track {
+  background: rgba(255, 255, 255, 0.18) !important;
+}
+.nc-slider-range {
+  background: #ffffff !important;
+}
+.nebula-cider-lab[data-concept='console'] .nc-slider-range {
+  background: var(--nc-accent-pill) !important;
+}

@@ -4,6 +4,7 @@ import { IArtist, IAlbum, ISong } from '../types';
 import { Play, Shuffle, ListPlus, Mic2, Heart, ChevronDown, ChevronUp, BarChart2 } from 'lucide-react';
 import { useAdaptiveColors } from '../hooks/useAdaptiveColors';
 import { AlbumCard, COLLECTION_GRID_CLASS } from '../components/DetailCards';
+import { ArtworkImage } from '../components/ArtworkImage';
 
 export const ArtistDetailView: React.FC = () => {
     const { viewData, setView, service, playSong, openPlaylistModal, toggleLike, queue, currentSongIndex, currentRadioStation } = useStore();
@@ -15,7 +16,10 @@ export const ArtistDetailView: React.FC = () => {
     const [showFullBio, setShowFullBio] = useState(false);
 
     // Artist portrait palette tints the hero, like the album header.
-    const { colors: artistColors, defaultColors, isLoading: isColorLoading } = useAdaptiveColors(info.image);
+    const artistCoverFallback = artist?.coverArt ? service.getCoverArtUrl(artist.coverArt, 500) : undefined;
+    const firstAlbumCover = albums[0] ? service.getCoverArtUrl(albums[0].coverArt || albums[0].id, 500) : undefined;
+    const primaryPortrait = info.image || artistCoverFallback || firstAlbumCover;
+    const { colors: artistColors, defaultColors, isLoading: isColorLoading } = useAdaptiveColors(primaryPortrait);
 
     useEffect(() => {
         const load = async () => {
@@ -72,13 +76,14 @@ export const ArtistDetailView: React.FC = () => {
             <header data-nebula-artist-hero className="nebula-artist-hero">
                 <div data-nebula-artist-hero-layout className="nebula-artist-hero-layout">
                     <div className="nebula-artist-portrait">
-                        {info.image ? (
-                            <img src={info.image} alt="" className="w-full h-full object-cover" />
-                        ) : (
-                            <div className="w-full h-full grid place-items-center">
-                                <Mic2 className="w-14 h-14" aria-hidden="true" />
-                            </div>
-                        )}
+                        <ArtworkImage
+                            src={info.image}
+                            fallbackSrc={[artistCoverFallback, firstAlbumCover]}
+                            alt=""
+                            fallbackIcon="artist"
+                            iconClassName="w-14 h-14 opacity-50"
+                            className="w-full h-full object-cover"
+                        />
                     </div>
 
                     <div className="nebula-artist-hero-copy">
@@ -137,8 +142,9 @@ export const ArtistDetailView: React.FC = () => {
                                             <Play className="w-3.5 h-3.5 text-neutral-900 dark:text-white absolute inset-0 m-auto opacity-0 group-hover:opacity-100 transition fill-current" />
                                         </button>
 
-                                        <img
+                                        <ArtworkImage
                                             src={service.getCoverArtUrl(song.coverArt || song.id, 100)}
+                                            fallbackIcon="music"
                                             className="nebula-artist-track-art"
                                             loading="lazy"
                                             alt=""

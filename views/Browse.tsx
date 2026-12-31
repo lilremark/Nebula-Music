@@ -1,7 +1,24 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { useStore } from '../context/Store';
+import { usePlatform } from '../platform/PlatformContext';
 import { ISong, IAlbum, IPlaylist } from '../types';
-import { Play, Pause, ChevronLeft, ChevronRight, Music, RefreshCw, Heart, Radio, Zap, Calendar, Sparkles, Loader2 } from 'lucide-react';
+import { Play, Pause, ChevronLeft, ChevronRight, Music, RefreshCw, Heart, Radio, Zap, Calendar, Sparkles, Loader2, Compass, Gem } from 'lucide-react';
+import { ArtworkImage } from '../components/ArtworkImage';
+import { db } from '../services/db';
+import {
+    buildGeneratedPlaylists,
+    buildTasteProfile,
+    curateDailyDiscoveryAlbums,
+    loadDiscoveryMemory,
+    recordDiscoveryMemory,
+    type GeneratedMixKind,
+} from '../services/discoveryEngine';
+import {
+    getCreatedForPlaylists,
+    getListenBrainzPlaylistTracks,
+    loadListenBrainzToken,
+} from '../services/listenBrainzService';
+import { matchPlaylistTracks } from '../services/playlistMatcher';
 
 // Mix Card Component
 const MixCard: React.FC<{
@@ -19,43 +36,60 @@ const MixCard: React.FC<{
             onClick={onOpen}
         >
             {/* Cover Art Grid */}
-            <div className="aspect-square relative bg-neutral-300 dark:bg-neutral-800">
-                {mix.songs && mix.songs.length > 0 ? (
-                    <div className="grid grid-cols-2 w-full h-full">
+            <div className="aspect-square relative overflow-hidden isolate bg-neutral-300 dark:bg-neutral-800">
+                {mix.songs && mix.songs.length >= 4 ? (
+                    <div className="grid grid-cols-2 grid-rows-2 w-full h-full">
                         {mix.songs.slice(0, 4).map((song, i) => (
-                            <img
-                                key={song.id}
-                                src={service.getCoverArtUrl(song.coverArt || song.id, 200)}
-                                alt=""
-                                className="w-full h-full object-cover"
-                            />
+                            <div key={`${song.id}-${i}`} className="min-w-0 min-h-0 overflow-hidden">
+                                <ArtworkImage
+                                    src={service.getCoverArtUrl(song.coverArt || song.id, 200)}
+                                    alt=""
+                                    fallbackIcon="music"
+                                    className="w-full h-full object-cover"
+                                />
+                            </div>
                         ))}
                     </div>
+                ) : mix.songs && mix.songs.length > 0 ? (
+                    <ArtworkImage
+                        src={service.getCoverArtUrl(mix.songs[0].coverArt || mix.songs[0].id, 400)}
+                        alt=""
+                        fallbackIcon="music"
+                        className="w-full h-full object-cover"
+                    />
                 ) : (
                     <div className="w-full h-full flex items-center justify-center">
                         <Icon className="w-16 h-16 text-neutral-400 dark:text-white/50" />
                     </div>
                 )}
-                <div className="absolute inset-0 bg-black/0 group-hover:bg-black/40 transition-all" />
+                <div className="absolute inset-0 bg-black/0 group-hover:bg-black/40 transition-all pointer-events-none" />
 
                 {/* Play Button */}
                 <button
                     onClick={(e) => { e.stopPropagation(); onPlay(); }}
-                    className="absolute bottom-3 right-3 w-12 h-12 rounded-lg bg-white text-black flex items-center justify-center opacity-0 translate-y-2 group-hover:opacity-100 group-hover:translate-y-0 transition-all shadow-xl hover:scale-105"
+                    className="absolute bottom-3 right-3 z-10 w-12 h-12 rounded-lg bg-white text-black flex items-center justify-center opacity-0 translate-y-2 group-hover:opacity-100 group-hover:translate-y-0 transition-all shadow-xl hover:scale-105"
                     aria-label="Play mix"
                 >
                     <Play className="w-5 h-5 fill-current ml-0.5" />
                 </button>
 
                 {/* Icon Badge (shares inset and radius with the Daily Picks badge) */}
-                <div data-nebula-card-badge className="absolute w-10 h-10 bg-gradient-to-br from-primary to-secondary flex items-center justify-center shadow-lg">
+                <div data-nebula-card-badge className="absolute z-10 pointer-events-none w-10 h-10 bg-gradient-to-br from-primary to-secondary flex items-center justify-center shadow-lg">
                     <Icon className="w-5 h-5 text-white" />
                 </div>
             </div>
 
             {/* Info */}
             <div className="p-4">
-                <h3 className="font-bold text-neutral-900 dark:text-white text-base mb-1">{mix.name}</h3>
+                <div className="flex items-center justify-between gap-2 mb-1">
+                    <h3 className="font-bold text-neutral-900 dark:text-white text-base truncate">{mix.name}</h3>
+                    {mix.aiCurated && (
+                        <span className="shrink-0 px-1.5 py-0.5 rounded bg-primary/15 text-primary text-[10px] font-bold uppercase tracking-wider">Local AI</span>
+                    )}
+                </div>
+                {mix.comment && (
+                    <p className="text-xs text-neutral-600 dark:text-white/60 line-clamp-2">{mix.comment}</p>
+                )}
             </div>
         </div>
     );
@@ -65,41 +99,46 @@ const MixCard: React.FC<{
 const AlbumCard: React.FC<{
     album: IAlbum;
     badge?: string;
+    showReason?: boolean;
     onClick: () => void;
-}> = ({ album, badge, onClick }) => {
+}> = ({ album, badge, showReason = false, onClick }) => {
     const { service } = useStore();
 
     return (
         <div
             data-nebula-collection-card
-            className="group cursor-pointer"
+            className="group cursor-pointer min-w-0"
             onClick={onClick}
         >
-            <div className="relative aspect-square rounded-lg overflow-hidden bg-neutral-200 dark:bg-neutral-900 mb-3 shadow-lg">
-                <img
+            <div className="relative isolate aspect-square rounded-lg overflow-hidden bg-neutral-200 dark:bg-neutral-900 mb-3 shadow-lg">
+                <ArtworkImage
                     src={service.getCoverArtUrl(album.coverArt || album.id, 300)}
                     alt={album.name}
+                    fallbackIcon="disc"
                     className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
                     loading="lazy"
                 />
-                <div className="absolute inset-0 bg-black/0 group-hover:bg-black/40 transition-all" />
+                <div className="absolute inset-0 bg-black/0 group-hover:bg-black/40 transition-all pointer-events-none" />
 
                 {/* Play Button */}
                 <div
-                    className="absolute bottom-3 right-3 w-12 h-12 rounded-lg bg-white text-black flex items-center justify-center opacity-0 translate-y-2 group-hover:opacity-100 group-hover:translate-y-0 transition-all shadow-xl pointer-events-none"
+                    className="absolute bottom-3 right-3 z-10 w-12 h-12 rounded-lg bg-white text-black flex items-center justify-center opacity-0 translate-y-2 group-hover:opacity-100 group-hover:translate-y-0 transition-all shadow-xl pointer-events-none"
                 >
                     <Play className="w-5 h-5 fill-current ml-0.5" />
                 </div>
 
                 {/* Badge */}
                 {badge && (
-                    <div data-nebula-card-badge className="absolute px-2 py-1 bg-primary text-black text-[10px] font-bold uppercase tracking-wide shadow">
+                    <div data-nebula-card-badge className="absolute z-10 pointer-events-none max-w-[calc(100%-24px)] truncate px-2 py-1 bg-primary text-black text-[10px] font-bold uppercase tracking-wide shadow">
                         {badge}
                     </div>
                 )}
             </div>
             <h3 className="font-semibold text-neutral-900 dark:text-white text-sm truncate mb-1">{album.name}</h3>
             <p className="text-xs text-neutral-600 dark:text-white/70 truncate">{album.artist}</p>
+            {showReason && album.discoveryReason && (
+                <p className="text-[11px] text-primary/80 truncate mt-0.5" title={album.discoveryReason}>{album.discoveryReason}</p>
+            )}
         </div>
     );
 };
@@ -165,10 +204,11 @@ const FeaturedCarousel: React.FC<{
                 if (event.key === 'ArrowRight') goNext();
             }}
         >
-            <img
+            <ArtworkImage
                 key={activeSong.id}
-                data-nebula-featured-art
+                data-nebula-featured-art=""
                 src={service.getCoverArtUrl(activeSong.coverArt || activeSong.id, 900)}
+                fallbackIcon="none"
                 alt=""
             />
             <div data-nebula-featured-shade aria-hidden="true" />
@@ -268,10 +308,21 @@ const pickRandomGenre = (songs: ISong[]) => {
     return genres.length > 0 ? shuffle(genres)[0] : '';
 };
 
+const iconForMix = (id: string, mixKind?: GeneratedMixKind) => {
+    const key = mixKind || id;
+    if (key.includes('flow')) return Zap;
+    if (key.includes('time') || key.includes('oldies')) return Radio;
+    if (key.includes('deep')) return Gem;
+    if (key.includes('horizon')) return Compass;
+    return Sparkles;
+};
+
 export const BrowseView: React.FC = () => {
-    const { service, playSong, setView, getMostPlayedSongs, playInstantMix } = useStore();
+    const { service, playSong, setView, getMostPlayedSongs, playInstantMix, dj, credentials, isDemoMode, settings } = useStore();
+    const platform = usePlatform();
     const isStudioPreview = typeof document !== 'undefined' && document.body.classList.contains('studio-preview');
-    const [generatedMixes, setGeneratedMixes] = useState<(IPlaylist & { icon: any })[]>([]);
+    const [generatedMixes, setGeneratedMixes] = useState<(IPlaylist & { icon: any; mixKind?: GeneratedMixKind })[]>([]);
+    const [listenBrainzMixes, setListenBrainzMixes] = useState<(IPlaylist & { icon: any })[]>([]);
     const [featuredSongs, setFeaturedSongs] = useState<ISong[]>([]);
     const [dailyAlbums, setDailyAlbums] = useState<IAlbum[]>([]);
     const [recommendedAlbums, setRecommendedAlbums] = useState<IAlbum[]>([]);
@@ -282,28 +333,26 @@ export const BrowseView: React.FC = () => {
 
     const loadData = useCallback(async (force = false) => {
         setIsLoading(true);
-        const CACHE_KEY = isStudioPreview ? 'nebula_browse_cache_v4_studio' : 'nebula_browse_cache_v3';
-        const TS_KEY = isStudioPreview ? 'nebula_browse_ts_v4_studio' : 'nebula_browse_ts_v3';
+        const CACHE_KEY = isStudioPreview ? 'nebula_browse_cache_v5_studio' : 'nebula_browse_cache_v5';
+        const TS_KEY = isStudioPreview ? 'nebula_browse_ts_v5_studio' : 'nebula_browse_ts_v5';
         const ONE_DAY = 24 * 60 * 60 * 1000;
         const cached = localStorage.getItem(CACHE_KEY);
         const ts = localStorage.getItem(TS_KEY);
 
         if (!force && cached && ts) {
-            const age = Date.now() - parseInt(ts);
+            const age = Date.now() - parseInt(ts, 10);
             if (age < ONE_DAY) {
                 try {
                     const data = JSON.parse(cached);
-                    const mixes = data.mixes.map((m: any) => {
-                        let Icon = Music;
-                        if (m.id.includes('flow')) Icon = Zap;
-                        else if (m.id.includes('oldies')) Icon = Radio;
-                        return { ...m, icon: Icon };
-                    });
+                    const mixes = (data.mixes || []).map((m: any) => ({
+                        ...m,
+                        icon: iconForMix(m.id || '', m.mixKind),
+                    }));
                     setGeneratedMixes(mixes);
                     setFeaturedSongs(isStudioPreview ? data.featured || [] : []);
-                    setDailyAlbums(data.daily);
-                    setNewAlbums(data.new);
-                    setRecommendedAlbums(data.recommended);
+                    setDailyAlbums(data.daily || []);
+                    setNewAlbums(data.new || []);
+                    setRecommendedAlbums(data.recommended || []);
                     setIsLoading(false);
                     return;
                 } catch (e) {
@@ -312,27 +361,39 @@ export const BrowseView: React.FC = () => {
             }
         }
 
+        const profileKey = credentials
+            ? `${credentials.serverUrl.replace(/\/$/, '')}:${credentials.username || 'apiKey'}`
+            : isDemoMode ? 'demo' : 'default';
         const mostPlayed = getMostPlayedSongs();
-        let topGenre = '';
-        if (mostPlayed.length > 0) {
-            const genreCounts: Record<string, number> = {};
-            mostPlayed.forEach(s => { if (s.genre) genreCounts[s.genre] = (genreCounts[s.genre] || 0) + 1; });
-            topGenre = Object.keys(genreCounts).sort((a, b) => genreCounts[b] - genreCounts[a])[0];
-        }
+        const [listeningEvents, starred] = await Promise.all([
+            db.getListeningEvents(profileKey).catch(() => []),
+            service.getStarred().catch(() => ({ songs: [], albums: [], artists: [] })),
+        ]);
+
+        const tasteProfile = buildTasteProfile({
+            listeningEvents,
+            mostPlayed,
+            starredSongs: starred.songs,
+            starredAlbums: starred.albums,
+        });
+        const memory = loadDiscoveryMemory(profileKey);
+        const topGenre = tasteProfile.topGenres[0]?.genre || '';
+        const secondaryGenre = tasteProfile.topGenres[1]?.genre || pickRandomGenre(mostPlayed);
+        const thirdGenre = tasteProfile.topGenres[2]?.genre || '';
 
         const currentYear = new Date().getFullYear();
-        const seedSongs = shuffle(mostPlayed).slice(0, 8);
-        const randomGenre = pickRandomGenre(mostPlayed);
+        const seedSongs = shuffle(uniqueSongs([...starred.songs, ...mostPlayed])).slice(0, 8);
         const similarGroups = await Promise.all(
-            seedSongs.slice(0, 4).map(song => service.getSimilarSongs(song.id, 12).catch(() => []))
+            seedSongs.slice(0, 4).map(song => service.getSimilarSongs(song.id, 14).catch(() => []))
         );
-        const [randomA, randomB, oldiesRandom, topGenreRandom, randomGenreSongs, freshRandom] = await Promise.all([
-            service.getRandomSongs(35),
-            service.getRandomSongs(35),
-            service.getRandomSongs(45, { toYear: currentYear - 8 }),
-            service.getRandomSongs(35, topGenre ? { genre: topGenre } : {}),
-            service.getRandomSongs(30, randomGenre ? { genre: randomGenre } : {}),
-            service.getRandomSongs(35, { fromYear: currentYear - 5 }),
+        const [randomA, randomB, oldiesRandom, topGenreRandom, secondGenreSongs, thirdGenreSongs, freshRandom] = await Promise.all([
+            service.getRandomSongs(45),
+            service.getRandomSongs(45),
+            service.getRandomSongs(50, { toYear: currentYear - 8 }),
+            service.getRandomSongs(40, topGenre ? { genre: topGenre } : {}),
+            service.getRandomSongs(35, secondaryGenre ? { genre: secondaryGenre } : {}),
+            thirdGenre ? service.getRandomSongs(30, { genre: thirdGenre }) : Promise.resolve([]),
+            service.getRandomSongs(40, { fromYear: currentYear - 5 }),
         ]);
 
         const similarSongs = similarGroups.flat();
@@ -340,63 +401,45 @@ export const BrowseView: React.FC = () => {
             ...shuffle(randomA),
             ...shuffle(randomB),
             ...shuffle(similarSongs),
+            ...shuffle(starred.songs),
             ...shuffle(mostPlayed),
             ...shuffle(topGenreRandom),
-            ...shuffle(randomGenreSongs),
+            ...shuffle(secondGenreSongs),
+            ...shuffle(thirdGenreSongs),
         ]);
 
-        const flowSongs = weightedSongSample(
-            [...topGenreRandom, ...similarSongs, ...randomA, ...mostPlayed],
-            24,
-            song => {
-                const genreFit = topGenre && song.genre === topGenre ? 3.2 : 1;
-                const familiarity = song.playCount ? Math.min(2.4, 1 + song.playCount / 20) : 0.9;
-                const durationFit = song.duration >= 120 && song.duration <= 480 ? 1.25 : 0.75;
-                return genreFit * familiarity * durationFit;
-            },
+        const curateFn = platform?.aiDj?.curate;
+        const canUseLocalAi = Boolean(
+            curateFn
+            && dj?.readiness?.ready
+            && dj?.config?.curateDiscovery !== false
+            && !dj?.state?.active,
         );
+        const curator = canUseLocalAi && curateFn
+            ? { curate: (req: Parameters<typeof curateFn>[0]) => curateFn(req) }
+            : null;
 
-        const oldiesSongs = weightedSongSample(
-            [...oldiesRandom, ...mostPlayed, ...randomB],
-            24,
-            song => {
-                const year = song.year || currentYear;
-                const ageFit = year <= currentYear - 8 ? 3 : year <= currentYear - 5 ? 1.5 : 0.45;
-                const favoriteFit = song.playCount ? Math.min(2.2, 1 + song.playCount / 25) : 1;
-                return ageFit * favoriteFit;
-            },
-        );
-
-        const dailySongs = weightedSongSample(
-            [...freshRandom, ...libraryPool, ...shuffle(randomA)],
-            24,
-            song => {
-                const discoveryFit = song.playCount ? 0.75 : 1.35;
-                const genreFit = topGenre && song.genre === topGenre ? 1.4 : 1;
-                return discoveryFit * genreFit;
-            },
-        );
-
-        const createMix = (idSuffix: string, title: string, icon: any, songs: ISong[]) => ({
-            id: `generated-${idSuffix}-${Date.now()}`,
-            name: title,
-            icon,
-            songCount: songs.length,
-            duration: songs.reduce((acc, s) => acc + s.duration, 0),
-            created: new Date().toISOString(),
-            coverArt: songs[0]?.coverArt || songs[0]?.id,
-            songs
+        const builtMixes = await buildGeneratedPlaylists({
+            libraryPool,
+            similarSongs,
+            starredSongs: starred.songs,
+            mostPlayed,
+            oldiesPool: oldiesRandom,
+            freshPool: freshRandom,
+            profile: tasteProfile,
+            memory,
+            curator,
+            mixSize: 24,
         });
 
-        const mixes = [
-            createMix('flow', 'Flow State', Zap, flowSongs),
-            createMix('oldies', 'Nostalgia Trip', Radio, oldiesSongs),
-            createMix('daily', 'Daily Mix', Music, dailySongs),
-        ];
+        const mixes = builtMixes.map(m => ({
+            ...m,
+            icon: iconForMix(m.id, m.mixKind),
+        }));
 
         const featured = isStudioPreview
             ? weightedSongSample(
-                [...flowSongs, ...dailySongs, ...oldiesSongs, ...libraryPool],
+                [...builtMixes.flatMap(m => m.songs || []), ...libraryPool],
                 5,
                 song => {
                     const artworkFit = song.coverArt ? 1.6 : 1;
@@ -407,27 +450,35 @@ export const BrowseView: React.FC = () => {
             : [];
 
         const albumOffset = () => Math.floor(Math.random() * 35);
-        const [dailyRandom, dailyGenre, dailyFresh, recGenre, recFrequent, recRandom, newRes] = await Promise.all([
-            service.getAlbumList('random', 8, albumOffset()),
-            topGenre ? service.getAlbumList('byGenre', 8, albumOffset(), { genre: topGenre }) : Promise.resolve([]),
-            service.getAlbumList('newest', 6, albumOffset()),
+        const [dailyRandom, dailyGenre, dailySecondGenre, dailyFresh, recGenre, recFrequent, recRandom, newRes] = await Promise.all([
+            service.getAlbumList('random', 12, albumOffset()),
+            topGenre ? service.getAlbumList('byGenre', 10, albumOffset(), { genre: topGenre }) : Promise.resolve([]),
+            secondaryGenre ? service.getAlbumList('byGenre', 10, albumOffset(), { genre: secondaryGenre }) : Promise.resolve([]),
+            service.getAlbumList('newest', 8, albumOffset()),
             topGenre ? service.getAlbumList('byGenre', 10, albumOffset(), { genre: topGenre }) : Promise.resolve([]),
             service.getAlbumList('frequent', 10, albumOffset()),
             service.getAlbumList('random', 10, albumOffset()),
             service.getAlbumList('newest', 10),
         ]);
 
-        const daily = shuffle(uniqueAlbums([
-            ...dailyRandom,
-            ...shuffle(dailyGenre).slice(0, 4),
-            ...shuffle(dailyFresh).slice(0, 3),
-        ])).slice(0, 5);
+        const { albums: daily } = await curateDailyDiscoveryAlbums({
+            candidates: [...dailyGenre, ...dailySecondGenre, ...dailyRandom, ...dailyFresh],
+            profile: tasteProfile,
+            memory,
+            count: 5,
+            curator,
+        });
 
         const recRes = shuffle(uniqueAlbums([
             ...shuffle(recGenre).slice(0, 6),
             ...shuffle(recFrequent).slice(0, 5),
             ...shuffle(recRandom).slice(0, 6),
         ])).slice(0, 10);
+
+        recordDiscoveryMemory(profileKey, {
+            albumIds: daily.map(a => a.id),
+            songIds: builtMixes.flatMap(m => (m.songs || []).slice(0, 12).map(s => s.id)),
+        });
 
         setGeneratedMixes(mixes);
         setFeaturedSongs(featured);
@@ -441,11 +492,57 @@ export const BrowseView: React.FC = () => {
             : { mixes: cacheMixes, daily, new: newRes, recommended: recRes }));
         localStorage.setItem(TS_KEY, Date.now().toString());
         setIsLoading(false);
-    }, [service, getMostPlayedSongs, isStudioPreview]);
+    }, [service, getMostPlayedSongs, isStudioPreview, credentials, isDemoMode, platform, dj]);
 
     useEffect(() => {
         loadData();
     }, [loadData]);
+
+    // Optional ListenBrainz Created-For playlists matched against the local library.
+    useEffect(() => {
+        let cancelled = false;
+        const lb = settings.listenBrainz;
+        if (isDemoMode || !lb?.enabled || !lb.useRecommendations || !lb.username) {
+            setListenBrainzMixes([]);
+            return;
+        }
+        const loadLbMixes = async () => {
+            const token = await loadListenBrainzToken(platform);
+            const summaries = await getCreatedForPlaylists(lb.username, token, lb.serverUrl);
+            if (cancelled || summaries.length === 0) return;
+
+            const built: (IPlaylist & { icon: any })[] = [];
+            for (const summary of summaries.slice(0, 2)) {
+                if (cancelled) return;
+                const externalTracks = await getListenBrainzPlaylistTracks(summary.mbid, token, lb.serverUrl);
+                if (cancelled || externalTracks.length === 0) continue;
+                const matches = await matchPlaylistTracks({
+                    tracks: externalTracks.slice(0, 35),
+                    searcher: service,
+                    concurrency: 4,
+                });
+                const localSongs = matches
+                    .filter(m => m.status === 'matched' && m.bestMatch)
+                    .map(m => m.bestMatch!);
+                if (localSongs.length >= 3) {
+                    built.push({
+                        id: `listenbrainz-${summary.mbid}`,
+                        name: summary.title,
+                        comment: summary.annotation || `Matched ${localSongs.length} of ${externalTracks.length} ListenBrainz tracks in your library.`,
+                        songCount: localSongs.length,
+                        duration: localSongs.reduce((sum, s) => sum + (s.duration || 0), 0),
+                        created: summary.date || new Date().toISOString(),
+                        coverArt: localSongs[0]?.coverArt || localSongs[0]?.id,
+                        songs: localSongs,
+                        icon: Radio,
+                    });
+                }
+            }
+            if (!cancelled) setListenBrainzMixes(built);
+        };
+        void loadLbMixes();
+        return () => { cancelled = true; };
+    }, [isDemoMode, settings.listenBrainz?.enabled, settings.listenBrainz?.useRecommendations, settings.listenBrainz?.username, settings.listenBrainz?.serverUrl, platform, service]);
 
     const handleInstantMix = async () => {
         setIsInstantMixLoading(true);
@@ -527,6 +624,22 @@ export const BrowseView: React.FC = () => {
                 ))}
             </div>
 
+            {listenBrainzMixes.length > 0 && (
+                <>
+                    <SectionHeader icon={Radio} title="From ListenBrainz" />
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-12">
+                        {listenBrainzMixes.map((mix) => (
+                            <MixCard
+                                key={mix.id}
+                                mix={mix}
+                                onOpen={() => setView('PLAYLIST_DETAIL', mix)}
+                                onPlay={() => { if (mix.songs && mix.songs.length > 0) playSong(mix.songs[0], mix.songs); }}
+                            />
+                        ))}
+                    </div>
+                </>
+            )}
+
             {/* Daily Recommendations */}
             <SectionHeader icon={Calendar} title="Daily Picks" />
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 mb-12">
@@ -535,6 +648,7 @@ export const BrowseView: React.FC = () => {
                         key={album.id}
                         album={album}
                         badge="Pick"
+                        showReason
                         onClick={() => setView('ALBUM_DETAIL', album.id)}
                     />
                 ))}

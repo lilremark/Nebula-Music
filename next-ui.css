@@ -330,12 +330,13 @@ html.dark .nebula-next-setup .nebula-setup-card { border-color: #303030; backgro
 .nebula-next-setup h1 { letter-spacing: -.035em; }
 
 /* Modal overlays follow the content pane, leaving navigation and transport clear. */
+[data-nebula-content-shell]:has([data-nebula-content-modal]) { z-index: 60; }
 .nebula-content-modal { position: absolute; inset: 0; z-index: 100; display: flex; align-items: center; justify-content: center; padding: 24px; overflow: hidden; }
 /* One scrim for every modal (content-pane and full-window): same tint, same blur. */
 .nebula-content-backdrop, .nebula-modal-scrim { position: absolute; inset: 0; background: rgb(0 0 0 / 35%); backdrop-filter: blur(4px); }
 .nebula-content-modal[data-nebula-content-modal="search"] { align-items: flex-start; padding-top: 48px; }
-.nebula-next .nebula-search-dialog, .nebula-next [data-nebula-radio-modal] { max-height: 100%; background: var(--next-surface); border: 1px solid var(--next-line); box-shadow: 0 24px 70px rgb(0 0 0 / 35%); backdrop-filter: none; }
-.nebula-next [data-nebula-radio-modal] { overflow-y: auto; }
+.nebula-next .nebula-search-dialog, .nebula-next [data-nebula-radio-modal], .nebula-next [data-nebula-playlist-import-modal] { max-height: 100%; background: var(--next-surface); border: 1px solid var(--next-line); box-shadow: 0 24px 70px rgb(0 0 0 / 35%); backdrop-filter: none; }
+.nebula-next [data-nebula-radio-modal] { overflow: hidden; }
 .nebula-search-dialog [data-nebula-search-input]:focus-visible { outline: 2px solid rgb(var(--color-primary)); outline-offset: -2px; }
 
 /* Shared collection header (album / playlist / AI DJ) contracts without changing the document height.
@@ -415,6 +416,7 @@ html .nebula-next [data-nebula-album-options] .nebula-collection-delete[data-con
 /* Album/artist cards shared by artist discography, "More by" and search (mirrors the Library grid card). */
 .nebula-media-card { display: block; width: 100%; min-width: 0; color: var(--next-text); text-align: left; border-radius: 12px; }
 .nebula-media-card-round { text-align: center; }
+.nebula-media-card-art, [data-nebula-collection-card] .aspect-square { isolation: isolate; overflow: hidden; }
 .nebula-media-card-art { box-shadow: 0 12px 26px -18px rgb(0 0 0 / .55); }
 .nebula-media-card-title { overflow: hidden; margin-bottom: 4px; color: var(--next-text); font-size: 14px; font-weight: 600; white-space: nowrap; text-overflow: ellipsis; }
 .nebula-media-card-subtitle { overflow: hidden; color: var(--next-muted); font-size: 12px; white-space: nowrap; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
@@ -661,6 +663,9 @@ html:not(.dark) [data-nebula-progress-surface="auto"] [data-nebula-progress-play
   [data-nebula-home-picks] { grid-template-columns: minmax(0, 1fr) minmax(300px, 34%); }
   .nebula-next [data-nebula-home-picks] .nebula-quick-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+@container nebula-content (min-width: 1120px) {
+  .nebula-next [data-nebula-mix-grid] { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+}
 @container nebula-content (max-width: 740px) {
   .nebula-next .nebula-topbar { padding-inline: 18px; }
   .nebula-next .nebula-search-trigger { min-width: 0; width: 40px; height: 40px; justify-content: center; padding: 0; }
@@ -726,6 +731,9 @@ html[data-window-hidden] *, html[data-window-hidden] *::before, html[data-window
   .nebula-next [data-nebula-library] [data-nebula-view-header] { flex-wrap: wrap; }
   .nebula-next [data-nebula-library-filters] { flex: 1 1 100%; justify-content: flex-start; margin-left: 0; }
   .nebula-next [data-nebula-library-filters] > [data-nebula-library-search] { flex: 1 1 180px; }
+}
+@container nebula-content (max-width: 720px) {
+  .nebula-next [data-nebula-library-filters] { flex-wrap: wrap; }
 }
 @container nebula-content (max-width: 560px) {
   .nebula-next [data-nebula-library-filters] { flex-wrap: wrap; }

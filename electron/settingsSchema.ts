@@ -35,6 +35,7 @@ export const aiDjSettingsSchema = z.object({
     discovery: z._default(z.enum(['familiar', 'balanced', 'discover']), 'balanced'),
     voiceLevel: z._default(z.number().check(z.minimum(0), z.maximum(1)), 0.85),
     showTranscript: z._default(z.boolean(), true),
+    curateDiscovery: z._default(z.boolean(), true),
   }), DEFAULT_LOCAL_DJ),
   enabled: z._default(z.boolean(), false),
   provider: z._default(z.string().check(z.minLength(1)), 'groq'),

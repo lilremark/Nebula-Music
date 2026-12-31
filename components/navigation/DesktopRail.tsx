@@ -8,6 +8,7 @@ import type { SidebarSectionId, View } from '../../types';
 import { usePlatform } from '../../platform/PlatformContext';
 import { isLocalDjPlatform } from '../../platform/aiDjAvailability';
 import { activeSidebarSection, openPlaylistId, resolveSidebarSections, toggleSidebarSection } from './sidebarSections';
+import { ArtworkImage } from '../ArtworkImage';
 
 const libraryItems = [
   { view: 'ARTISTS', label: 'Artists', icon: Mic2, flag: 'showArtists' },
@@ -159,7 +160,7 @@ export const DesktopRail: React.FC<{ collapsed: boolean; onToggle: () => void }>
           {playlists.map(playlist => {
             const active = playlist.id === activePlaylistId;
             return <button key={playlist.id} type="button" className="nebula-rail-playlist" aria-label={playlist.name} title={playlist.name} data-active={active} aria-current={active ? 'page' : undefined} onClick={() => setView('PLAYLIST_DETAIL', playlist.id)}>
-              {playlist.coverArt ? <img src={service.getCoverArtUrl(playlist.coverArt, 48)} alt="" /> : <span className="nebula-rail-playlist-thumb"><ListMusic size={15} aria-hidden /></span>}
+              {playlist.coverArt ? <ArtworkImage src={service.getCoverArtUrl(playlist.coverArt, 48)} alt="" fallbackIcon="playlist" fallbackClassName="nebula-rail-playlist-thumb" iconClassName="w-[15px] h-[15px]" /> : <span className="nebula-rail-playlist-thumb"><ListMusic size={15} aria-hidden /></span>}
               <span className="nebula-rail-playlist-name">{playlist.name}</span>
               {/* Last child, and not a span, so the existing thumb/label selectors keep matching. */}
               {active && isOpen('playlists') && <motion.i className="nebula-rail-active" layoutId="nebula-rail-active" transition={pillTransition()} />}

@@ -1,8 +1,10 @@
 import React, { useEffect, useState, useMemo, useRef, useLayoutEffect } from 'react';
 import { useStore } from '../context/Store';
 import { IAlbum, ISong, IArtist, View } from '../types';
-import { Play, Music, Mic2, MoreVertical, Plus, ListPlus, Search, Disc, ChevronLeft, ChevronRight, ArrowUp, Filter, X, Calendar, Tag, ArrowDownUp, ChevronDown, Heart, ListMusic } from 'lucide-react';
+import { Play, Music, Mic2, MoreVertical, Plus, ListPlus, Search, Disc, ChevronLeft, ChevronRight, ArrowUp, Filter, X, Calendar, Tag, ArrowDownUp, ChevronDown, Heart, ListMusic, Download } from 'lucide-react';
 import { CustomDropdown } from '../components/CustomDropdown';
+import { ArtworkImage } from '../components/ArtworkImage';
+import { PlaylistImportModal } from '../components/PlaylistImportModal';
 
 const ITEMS_PER_PAGE = 60;
 
@@ -258,6 +260,7 @@ export const LibraryView: React.FC = () => {
     const [items, setItems] = useState<any[]>([]);
     const [newPlName, setNewPlName] = useState('');
     const [isCreating, setIsCreating] = useState(false);
+    const [isImportOpen, setIsImportOpen] = useState(false);
     const [isLoading, setIsLoading] = useState(true);
 
     // Filters
@@ -383,9 +386,14 @@ export const LibraryView: React.FC = () => {
                             <button type="button" onClick={() => setIsCreating(false)} aria-label="Cancel create playlist"><X className="w-4 h-4" /></button>
                         </div>
                     ) : (
-                        <button type="button" data-nebula-library-new onClick={() => setIsCreating(true)} className="nebula-header-action">
-                            <Plus className="w-4 h-4" aria-hidden="true" /> New
-                        </button>
+                        <div className="flex items-center gap-2">
+                            <button type="button" data-nebula-library-import onClick={() => setIsImportOpen(true)} className="nebula-header-action" data-variant="quiet">
+                                <Download className="w-4 h-4" aria-hidden="true" /> Import
+                            </button>
+                            <button type="button" data-nebula-library-new onClick={() => setIsCreating(true)} className="nebula-header-action">
+                                <Plus className="w-4 h-4" aria-hidden="true" /> New
+                            </button>
+                        </div>
                     ))}
                 />
             </ViewHeader>
@@ -405,7 +413,7 @@ export const LibraryView: React.FC = () => {
                                 <button type="button" data-nebula-track-play aria-label={`Play ${song.title}`} onClick={() => playSong(song, displayItems as ISong[])} className="nebula-song-play">
                                     <span>{page * ITEMS_PER_PAGE + idx + 1}</span><Play size={18} fill="currentColor" />
                                 </button>
-                                <img src={service.getCoverArtUrl(song.coverArt || song.id, 80)} alt="" loading="lazy" className="nebula-song-art" />
+                                <ArtworkImage src={service.getCoverArtUrl(song.coverArt || song.id, 80)} alt="" loading="lazy" fallbackIcon="music" className="nebula-song-art" />
                                 <div className="nebula-song-copy">
                                     <button type="button" data-nebula-track-title onClick={() => playSong(song, displayItems as ISong[])} title={song.title}>{song.title}</button>
                                     <div><button type="button" disabled={!song.artistId} onClick={() => song.artistId && setView('ARTIST_DETAIL', song.artistId)}>{song.artist}</button>
@@ -429,15 +437,21 @@ export const LibraryView: React.FC = () => {
                                 <div
                                     key={item.id}
                                     data-nebula-collection-card
-                                    className={`group cursor-pointer bg-transparent`}
+                                    className="group cursor-pointer bg-transparent min-w-0"
                                     onClick={() => {
                                         if (currentView === 'ARTISTS') setView('ARTIST_DETAIL', item.id);
                                         else if (currentView === 'ALBUMS' || currentView === 'LIKED_ALBUMS') setView('ALBUM_DETAIL', item.id);
                                         else if (currentView === 'PLAYLISTS') setView('PLAYLIST_DETAIL', item.id);
                                     }}
                                 >
-                                    <div className={`aspect-square overflow-hidden mb-3 relative shadow-lg bg-neutral-200 dark:bg-neutral-900 ${currentView === 'ARTISTS' ? 'rounded-full' : 'rounded-lg'}`}>
-                                        <img src={service.getCoverArtUrl(item.coverArt || item.id, 400)} alt={item.name} className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" loading="lazy" />
+                                    <div className={`aspect-square overflow-hidden isolate mb-3 relative shadow-lg bg-neutral-200 dark:bg-neutral-900 ${currentView === 'ARTISTS' ? 'rounded-full' : 'rounded-lg'}`}>
+                                        <ArtworkImage
+                                            src={currentView === 'ARTISTS' ? (item.coverArt ? service.getCoverArtUrl(item.coverArt, 400) : '') : service.getCoverArtUrl(item.coverArt || item.id, 400)}
+                                            alt={item.name}
+                                            fallbackIcon={currentView === 'ARTISTS' ? 'artist' : currentView === 'PLAYLISTS' ? 'playlist' : 'disc'}
+                                            className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                                            loading="lazy"
+                                        />
                                         <div className="absolute inset-0 bg-black/0 group-hover:bg-black/40 transition-all flex items-center justify-center">
                                             {currentView === 'ARTISTS' ? <span className="px-3 py-1.5 bg-white text-black rounded text-[10px] font-bold uppercase tracking-wide opacity-0 group-hover:opacity-100 transition-opacity">View</span> : (
                                                 <div className="w-12 h-12 bg-white text-black rounded-lg shadow-xl flex items-center justify-center opacity-0 translate-y-2 group-hover:opacity-100 group-hover:translate-y-0 transition-all"><Play className="w-5 h-5 fill-current ml-0.5" /></div>
@@ -465,6 +479,7 @@ export const LibraryView: React.FC = () => {
                 </>
             )}
             {shouldShowPagination && <PaginationControls />}
+            {isImportOpen && <PlaylistImportModal onClose={() => setIsImportOpen(false)} />}
         </div>
     );
 };

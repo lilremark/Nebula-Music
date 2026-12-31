@@ -4,6 +4,7 @@ import { useStore } from '../context/Store';
 import { usePlatform } from '../platform/PlatformContext';
 import { DjCover } from '../components/player/DjCover';
 import { CollectionHeader } from '../components/CollectionHeader';
+import { ArtworkImage } from '../components/ArtworkImage';
 
 const primaryClass = 'flex items-center gap-2 px-5 py-2 bg-neutral-900 text-white font-bold rounded-lg hover:bg-neutral-800 transition text-sm dark:bg-white dark:text-black dark:hover:bg-primary dark:hover:text-white disabled:opacity-50 disabled:cursor-not-allowed';
 const actionClass = 'flex items-center justify-center rounded-lg bg-neutral-200 text-neutral-700 transition hover:bg-neutral-300 hover:text-neutral-900 dark:bg-white/10 dark:text-white dark:hover:bg-white/20';
@@ -49,7 +50,7 @@ export function AiDjView() {
               <span data-nebula-track-play className="nebula-dj-track-number relative flex shrink-0 items-center justify-center">
                 {index === currentSongIndex && isPlaying ? <Play className="text-primary" fill="currentColor" /> : <><span className="nebula-time group-hover:opacity-0">{index + 1}</span><Play className="absolute opacity-0 group-hover:opacity-100" fill="currentColor" /></>}
               </span>
-              <img className="nebula-dj-track-art" src={service.getCoverArtUrl(song.coverArt || song.id, 80)} alt="" loading="lazy" />
+              <ArtworkImage className="nebula-dj-track-art" src={service.getCoverArtUrl(song.coverArt || song.id, 80)} alt="" loading="lazy" fallbackIcon="music" />
               <span className="nebula-dj-track-copy"><strong data-nebula-track-title className={index === currentSongIndex ? 'text-primary' : ''}>{song.title}</strong><small>{song.artist}</small></span>
               <span className="nebula-dj-track-album">{song.album}</span>
               <span data-nebula-track-duration className="nebula-dj-track-duration nebula-time shrink-0 text-right">{Math.floor(song.duration / 60)}:{String(Math.floor(song.duration % 60)).padStart(2, '0')}</span>

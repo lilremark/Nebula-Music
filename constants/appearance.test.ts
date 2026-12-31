@@ -43,8 +43,9 @@ describe('appearance registry', () => {
   });
 
   it('marks only the terminal presets as ASCII and forces their monospace font', () => {
-    expect(THEME_PRESETS.filter(preset => isAsciiPreset(preset.id)).map(preset => preset.id)).toEqual(['terminal', 'amber', 'ascii-mono']);
+    expect(THEME_PRESETS.filter(preset => isAsciiPreset(preset.id)).map(preset => preset.id)).toEqual(['terminal', 'amber', 'phosphor-cyan', 'ascii-mono']);
     expect(getEffectiveFont('amber', 'source-serif').id).toBe('jetbrains-mono');
+    expect(getEffectiveFont('phosphor-cyan', 'source-serif').id).toBe('jetbrains-mono');
     expect(getEffectiveFont('forest', 'source-serif').id).toBe('source-serif');
     expect(getEffectiveFont('bogus', 'bogus').id).toBe('manrope');
   });

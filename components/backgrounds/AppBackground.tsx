@@ -50,9 +50,15 @@ const CanvasBackground: React.FC<{ scene: CanvasSceneId; running: boolean; reduc
 
     // The canvas is styled `color: var(--next-accent)` and its wrapper `color: var(--next-text)`,
     // so computed colours give resolved rgb() values for every preset and mode.
+    const secondaryRaw = getComputedStyle(document.documentElement).getPropertyValue('--color-secondary').trim();
+    const secondaryMatch = secondaryRaw.match(/^(\d+)\s+(\d+)\s+(\d+)$/);
+    const accent = parseRgb(getComputedStyle(canvas).color);
     const palette: ScenePalette = {
-      accent: parseRgb(getComputedStyle(canvas).color),
+      accent,
       ink: parseRgb(getComputedStyle(parent).color),
+      secondary: secondaryMatch
+        ? [Number(secondaryMatch[1]), Number(secondaryMatch[2]), Number(secondaryMatch[3])]
+        : accent,
     };
 
     let frame = 0;
@@ -129,6 +135,27 @@ const AppBackground: React.FC<{ variant: BackgroundId }> = ({ variant }) => {
       {variant === 'aurora' && (
         <div className="nebula-aurora">
           <span /><span /><span />
+        </div>
+      )}
+      {variant === 'mesh-gradient' && (
+        <div className="nebula-mesh-gradient">
+          <span /><span /><span /><span />
+        </div>
+      )}
+      {variant === 'spotlight' && (
+        <div className="nebula-spotlight">
+          <span /><span />
+        </div>
+      )}
+      {variant === 'ripple' && (
+        <div className="nebula-ripple">
+          <span /><span /><span /><span /><span />
+        </div>
+      )}
+      {variant === 'retro-grid' && (
+        <div className="nebula-retro-grid">
+          <div className="nebula-retro-grid-plane" />
+          <div className="nebula-retro-grid-horizon" />
         </div>
       )}
       {variant === 'dot-grid' && <div className="nebula-pattern nebula-pattern-dots" />}

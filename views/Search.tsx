@@ -4,6 +4,7 @@ import { useStore } from '../context/Store';
 import { Play, ListPlus, Heart, Search as SearchIcon } from 'lucide-react';
 import { ISong } from '../types';
 import { AlbumCard, ArtistCard, COLLECTION_GRID_CLASS } from '../components/DetailCards';
+import { ArtworkImage } from '../components/ArtworkImage';
 
 export const SearchView: React.FC = () => {
     const { searchResults, isSearching, lastSearchQuery, playSong, setView, service, openPlaylistModal, openSearchModal, toggleLike, queue, currentSongIndex } = useStore();
@@ -98,7 +99,7 @@ export const SearchView: React.FC = () => {
                                 <button type="button" data-nebula-track-play aria-label={`Play ${song.title}`} onClick={() => playSong(song, songs)} className="nebula-song-play">
                                     <span className="nebula-time">{idx + 1}</span><Play size={18} fill="currentColor" />
                                 </button>
-                                <img src={service.getCoverArtUrl(song.coverArt || song.id, 80)} alt="" loading="lazy" className="nebula-song-art" />
+                                <ArtworkImage src={service.getCoverArtUrl(song.coverArt || song.id, 80)} alt="" loading="lazy" fallbackIcon="music" className="nebula-song-art" />
                                 <div className="nebula-song-copy">
                                     <button type="button" data-nebula-track-title onClick={() => playSong(song, songs)} title={song.title}>{song.title}</button>
                                     <div><button type="button" disabled={!song.artistId} onClick={() => song.artistId && setView('ARTIST_DETAIL', song.artistId)}>{song.artist}</button>

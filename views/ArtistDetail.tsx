@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { useStore } from '../context/Store';
 import { IArtist, IAlbum, ISong } from '../types';
 import { Play, Disc, ArrowLeft, Clock, Music, MoreVertical, ListPlus } from 'lucide-react';
+import { ArtworkImage } from '../components/ArtworkImage';
 
 export const ArtistDetailView: React.FC = () => {
   const { viewData, setView, service, playSong, openPlaylistModal } = useStore();
@@ -40,8 +41,17 @@ export const ArtistDetailView: React.FC = () => {
        <div className="relative w-full h-[40vh] min-h-[300px]">
            {/* Background Image with Gradient */}
            <div className="absolute inset-0 bg-neutral-200 dark:bg-neutral-900">
-               {info.image ? (
-                   <img src={info.image} className="w-full h-full object-cover opacity-60" alt={artist.name} />
+               {(info.image || artist.coverArt || albums[0]?.coverArt) ? (
+                   <ArtworkImage
+                     src={info.image}
+                     fallbackSrc={[
+                       artist.coverArt ? service.getCoverArtUrl(artist.coverArt, 800) : undefined,
+                       albums[0]?.coverArt ? service.getCoverArtUrl(albums[0].coverArt, 800) : undefined,
+                     ]}
+                     fallbackIcon="none"
+                     className="w-full h-full object-cover opacity-60"
+                     alt={artist.name}
+                   />
                ) : (
                    <div className="w-full h-full bg-gradient-to-br from-primary/20 to-purple-900/40" />
                )}
@@ -83,7 +93,7 @@ export const ArtistDetailView: React.FC = () => {
                                        <span className="w-8 text-center text-neutral-500 font-mono text-sm group-hover:hidden">{i + 1}</span>
                                        <Play className="w-8 text-center hidden group-hover:block text-primary w-4 h-4 pointer-events-none" />
                                        
-                                       <img src={service.getCoverArtUrl(song.id, 100)} className="w-12 h-12 rounded object-cover mx-4 bg-neutral-200 dark:bg-neutral-800" loading="lazy" alt="" />
+                                       <ArtworkImage src={service.getCoverArtUrl(song.coverArt || song.id, 100)} fallbackIcon="music" className="w-12 h-12 rounded object-cover mx-4 bg-neutral-200 dark:bg-neutral-800" loading="lazy" alt="" />
                                        
                                        <div className="flex-1 min-w-0">
                                            <h4 className="text-neutral-900 dark:text-white font-medium truncate">{song.title}</h4>
@@ -130,7 +140,7 @@ export const ArtistDetailView: React.FC = () => {
                        {albums.map(album => (
                            <div key={album.id} className="group cursor-pointer bg-neutral-100 dark:bg-neutral-900 p-3 rounded-xl border border-neutral-200 dark:border-white/5 hover:bg-neutral-200 dark:hover:bg-white/5 transition" onClick={() => setView('ALBUM_DETAIL', album.id)}>
                                <div className="aspect-square rounded-lg overflow-hidden mb-3 relative shadow-lg">
-                                   <img src={service.getCoverArtUrl(album.coverArt || album.id)} className="w-full h-full object-cover transition-opacity" loading="lazy" alt={album.name} />
+                                   <ArtworkImage src={service.getCoverArtUrl(album.coverArt || album.id)} fallbackIcon="disc" className="w-full h-full object-cover transition-opacity" loading="lazy" alt={album.name} />
                                    <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center pointer-events-none">
                                        <Play className="w-8 h-8 text-white fill-white" />
                                    </div>

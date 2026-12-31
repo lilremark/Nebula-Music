@@ -70,6 +70,7 @@ const bridge: DesktopBridge = {
   },
   http: {
     fetchJson: (url: string) => ipcRenderer.invoke(IPC.http.fetchJson, url),
+    fetchText: (url: string) => ipcRenderer.invoke(IPC.http.fetchText, url),
     proxyUrl: (url: string) => `app://nebula/proxy?u=${encodeURIComponent(url)}`,
   },
   playback: {
@@ -151,6 +152,7 @@ const bridge: DesktopBridge = {
     readiness: () => ipcRenderer.invoke(IPC.aiDj.readiness),
     prepare: (request) => ipcRenderer.invoke(IPC.aiDj.prepare, request),
     preview: (voice) => ipcRenderer.invoke(IPC.aiDj.preview, voice),
+    curate: (request) => ipcRenderer.invoke(IPC.aiDj.curate, request),
     cancel: () => ipcRenderer.invoke(IPC.aiDj.cancel),
   } : undefined,
 };

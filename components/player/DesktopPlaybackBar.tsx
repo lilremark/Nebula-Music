@@ -2,6 +2,7 @@ import { DjBadge, DjHaze, PlayerCover, useDjPlayback } from './DjPresentation';
 import React from 'react';
 import { AudioLines, Heart, ListMusic, Maximize2, Pause, Play, SkipBack, SkipForward, Volume2, VolumeX } from 'lucide-react';
 import { useStore } from '../../context/Store';
+import { usePlatform } from '../../platform/PlatformContext';
 import { useAudioProgress } from '../../hooks/useAudioProgress';
 import { useAdaptiveColors } from '../../hooks/useAdaptiveColors';
 import { useTrackWaveform } from '../../hooks/useTrackWaveform';
@@ -40,8 +41,10 @@ export const DesktopPlaybackBar: React.FC<DesktopPlaybackBarProps> = ({ onExpand
     resetKey: song?.id,
   });
 
+  const platform = usePlatform();
+  const rawRadioArtwork = radioMetadata?.artworkUrl || currentRadioStation?.imageUrl;
   const artwork = isRadio
-    ? radioMetadata?.artworkUrl || currentRadioStation?.imageUrl
+    ? (rawRadioArtwork ? (platform?.resolveMediaUrl(rawRadioArtwork) ?? rawRadioArtwork) : undefined)
     : song ? service.getCoverArtUrl(song.coverArt || song.id, 120) : undefined;
   const { colors } = useAdaptiveColors(artwork);
 

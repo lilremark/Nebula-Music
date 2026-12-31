@@ -20,6 +20,20 @@ import { applyReplayGain, DEFAULT_REPLAY_GAIN, normalizeReplayGainSettings } fro
 import { observeMusicStatus, type MusicPlaybackStatus } from '../playback/musicStatus';
 import { monitorServerConnection, type ServerConnectionStatus } from '../services/serverConnection';
 import { createStoreHandle, usePublishStoreValue, useStableCallbacks, useStableObject, useTrackedStore, type StoreHandle } from './storeSubscription';
+import {
+  buildTasteProfile,
+  curateDailyDiscoveryAlbums,
+  loadDiscoveryMemory,
+  recordDiscoveryMemory,
+} from '../services/discoveryEngine';
+import {
+  DEFAULT_LISTENBRAINZ_SETTINGS,
+  flushPendingListens,
+  loadListenBrainzToken,
+  normalizeListenBrainzSettings,
+  submitListen,
+  submitNowPlaying,
+} from '../services/listenBrainzService';
 
 interface StoreContextType extends AppState {
   playbackStatus: MusicPlaybackStatus;
@@ -59,6 +73,7 @@ interface StoreContextType extends AppState {
   closePlaylistModal: () => void;
   createPlaylist: (name: string) => void;
   savePlaylist: (playlist: IPlaylist) => void;
+  importPlaylist: (name: string, songs: ISong[], saveToServer: boolean) => Promise<IPlaylist>;
   addSongToPlaylist: (playlistId: string, song: ISong) => void;
   deletePlaylist: (id: string) => void;
   reorderPlaylist: (playlistId: string, fromIndex: number, toIndex: number) => void;
@@ -139,6 +154,7 @@ const DEFAULT_SETTINGS: AppSettings = {
     enabled: false,
     port: 37921,
   },
+  listenBrainz: { ...DEFAULT_LISTENBRAINZ_SETTINGS },
 };
 
 const parseIcyMetadata = (bytes: Uint8Array): Pick<IRadioMetadata, 'title' | 'artist' | 'album' | 'rawTitle'> | null => {
@@ -307,9 +323,17 @@ export const StoreProvider: React.FC<{
 }> = ({ children, previewPlaylistStorageKey }) => {
   const platform = usePlatform();
   const [service] = useState(() => new SubsonicService(null));
+  const attachedPlatformRef = useRef<Platform | null>(null);
+  if (platform && attachedPlatformRef.current !== platform) {
+    attachedPlatformRef.current = platform;
+    service.setTransport(createDesktopSubsonicTransport(platform));
+  }
   useEffect(() => {
     if (!platform) return;
-    service.setTransport(createDesktopSubsonicTransport(platform));
+    if (attachedPlatformRef.current !== platform) {
+      attachedPlatformRef.current = platform;
+      service.setTransport(createDesktopSubsonicTransport(platform));
+    }
   }, [service, platform]);
 
   const saveCredentials = useCallback(async (creds: SubsonicCredentials) => {
@@ -535,34 +559,59 @@ export const StoreProvider: React.FC<{
     setHomeData(prev => ({ ...prev, randomSongs: random }));
   }, [getMostPlayedSongs, service]);
 
-  const refreshDiscovery = useCallback(async () => {
-    let strategy = 'random';
-    let params = {};
-
+  const buildDailyDiscoveryAlbums = useCallback(async (forceRandomOffset = false): Promise<IAlbum[]> => {
+    const profileKey = credentials ? `${credentials.serverUrl.replace(/\/$/, '')}:${credentials.username || 'apiKey'}` : isDemoMode ? 'demo' : 'default';
     const topSongs = getMostPlayedSongs();
-    if (topSongs.length > 0) {
-      const genreCounts: Record<string, number> = {};
-      topSongs.forEach(s => {
-        if (s.genre) genreCounts[s.genre] = (genreCounts[s.genre] || 0) + 1;
-      });
-      const topGenre = Object.keys(genreCounts).sort((a, b) => genreCounts[b] - genreCounts[a])[0];
-      if (topGenre) {
-        strategy = 'byGenre';
-        params = { genre: topGenre };
-      }
+    const [listeningEvents, starred] = await Promise.all([
+      db.getListeningEvents(profileKey).catch(() => []),
+      service.getStarred().catch(() => ({ songs: [], albums: [], artists: [] })),
+    ]);
+
+    const tasteProfile = buildTasteProfile({
+      listeningEvents,
+      mostPlayed: topSongs,
+      starredSongs: starred.songs,
+      starredAlbums: starred.albums,
+    });
+    const memory = loadDiscoveryMemory(profileKey);
+    const primaryGenre = tasteProfile.topGenres[0]?.genre;
+    const secondaryGenre = tasteProfile.topGenres[1]?.genre || tasteProfile.topGenres[2]?.genre;
+    const offset = forceRandomOffset ? Math.floor(Math.random() * 40) : Math.floor(Math.random() * 12);
+
+    const [topGenreAlbums, secondGenreAlbums, randomA, randomB, newestAlbums] = await Promise.all([
+      primaryGenre ? service.getAlbumList('byGenre', 12, offset, { genre: primaryGenre }).catch(() => []) : Promise.resolve([]),
+      secondaryGenre ? service.getAlbumList('byGenre', 10, offset, { genre: secondaryGenre }).catch(() => []) : Promise.resolve([]),
+      service.getAlbumList('random', 16).catch(() => []),
+      service.getAlbumList('random', 12).catch(() => []),
+      service.getAlbumList('newest', 10, offset).catch(() => []),
+    ]);
+
+    const djInstance = djRef.current;
+    const canUseLocalAi = Boolean(
+      platform?.aiDj?.curate
+      && djInstance?.readiness?.ready
+      && djInstance?.config?.curateDiscovery !== false
+      && !djInstance?.state?.active,
+    );
+
+    const { albums } = await curateDailyDiscoveryAlbums({
+      candidates: [...topGenreAlbums, ...secondGenreAlbums, ...randomA, ...randomB, ...newestAlbums],
+      profile: tasteProfile,
+      memory,
+      count: 10,
+      curator: canUseLocalAi && platform?.aiDj?.curate ? { curate: (req) => platform.aiDj!.curate!(req) } : null,
+    });
+
+    if (albums.length > 0) {
+      recordDiscoveryMemory(profileKey, { albumIds: albums.slice(0, 6).map(a => a.id) });
     }
+    return albums;
+  }, [credentials, isDemoMode, getMostPlayedSongs, service, platform]);
 
-    const offset = Math.floor(Math.random() * 50);
-    let results = await service.getAlbumList(strategy, 10, offset, params);
-
-    // Ensure we have enough items to fill the row (max 8)
-    if (results.length < 10) {
-      const fill = await service.getAlbumList('random', 10 - results.length);
-      results = [...results, ...fill];
-    }
-
+  const refreshDiscovery = useCallback(async () => {
+    const results = await buildDailyDiscoveryAlbums(true);
     setHomeData(prev => ({ ...prev, exploreAlbums: results }));
-  }, [service, getMostPlayedSongs]);
+  }, [buildDailyDiscoveryAlbums]);
 
   // Data Fetching Logic for Home
   const refreshHomeData = useCallback(async (force = false) => {
@@ -577,36 +626,15 @@ export const StoreProvider: React.FC<{
 
       if (!force && storedDate === today && storedData) {
         try {
-          return JSON.parse(storedData);
+          const parsed = JSON.parse(storedData);
+          if (Array.isArray(parsed) && parsed.length > 0 && parsed[0]?.discoveryReason) {
+            return parsed;
+          }
         } catch (e) { }
       }
 
-      let strategy = 'random';
-      let params = {};
-
-      const topSongs = getMostPlayedSongs();
-      if (topSongs.length > 0) {
-        const genreCounts: Record<string, number> = {};
-        topSongs.forEach(s => {
-          if (s.genre) genreCounts[s.genre] = (genreCounts[s.genre] || 0) + 1;
-        });
-        const topGenre = Object.keys(genreCounts).sort((a, b) => genreCounts[b] - genreCounts[a])[0];
-        if (topGenre) {
-          strategy = 'byGenre';
-          params = { genre: topGenre };
-        }
-      }
-
-      const offset = (force && strategy !== 'random') ? Math.floor(Math.random() * 50) : 0;
-      let results = await service.getAlbumList(strategy, 10, offset, params);
-
-      // Ensure we have enough items to fill the row
-      if (results.length < 10) {
-        const fill = await service.getAlbumList('random', 10 - results.length);
-        results = [...results, ...fill];
-      }
-
-      if (!force) {
+      const results = await buildDailyDiscoveryAlbums(force);
+      if (!force && results.length > 0) {
         safeLocalStorageSetItem('nebula_explore_date', today);
         safeLocalStorageSetItem('nebula_explore_data', JSON.stringify(results));
       }
@@ -701,6 +729,7 @@ export const StoreProvider: React.FC<{
   useEffect(() => {
     if (initStarted.current) return;
     if (!platform) return;
+    service.setTransport(createDesktopSubsonicTransport(platform));
     initStarted.current = true;
     const init = async () => {
       await db.init();
@@ -795,6 +824,7 @@ export const StoreProvider: React.FC<{
           sidebar: { ...prev.sidebar, ...savedSettings.sidebar },
           shortcuts: { ...prev.shortcuts, ...savedSettings.shortcuts },
           replayGain: normalizeReplayGainSettings(savedSettings.replayGain),
+          listenBrainz: normalizeListenBrainzSettings(savedSettings.listenBrainz),
           eq: {
             ...prev.eq,
             ...(savedSettings.eq || {}),
@@ -1016,6 +1046,24 @@ export const StoreProvider: React.FC<{
     } catch (e) { console.warn("Audio Context init error:", e); }
   }, [applyMusicReplayGain, ensureDspGraph, ensureRadioPitchNode]);
 
+  const listenBrainzRef = useRef(settings.listenBrainz);
+  listenBrainzRef.current = settings.listenBrainz;
+  const isDemoModeRef = useRef(isDemoMode);
+  isDemoModeRef.current = isDemoMode;
+
+  useEffect(() => {
+    const lb = settings.listenBrainz;
+    if (isDemoMode || !lb?.enabled || !platform) return;
+    const flush = () => {
+      void loadListenBrainzToken(platform).then(token => {
+        if (token) void flushPendingListens(token, lb.serverUrl);
+      });
+    };
+    flush();
+    window.addEventListener('online', flush);
+    return () => window.removeEventListener('online', flush);
+  }, [isDemoMode, settings.listenBrainz?.enabled, settings.listenBrainz?.serverUrl, platform]);
+
   const profile = credentials ? credentials.serverUrl.replace(/\/$/, '') + ':' + credentials.username : isDemoMode ? 'demo' : null;
   const listening = useListeningEvents({ profile, song: currentSong, playing: isPlaying,
     owner: () => crossfadeHandoffRef.current?.songId === stateRef.current.queue[stateRef.current.currentSongIndex]?.id && crossfadeAudioRef.current && !crossfadeAudioRef.current.paused ? crossfadeAudioRef.current : audioRef.current,
@@ -1023,6 +1071,12 @@ export const StoreProvider: React.FC<{
       if (!profile) return;
       void service.scrobble(song.id, true);
       void db.incrementPlayCount(song, profile).then(() => refreshMostPlayed()).catch(error => console.warn('Play statistics could not be saved', error));
+      const lb = listenBrainzRef.current;
+      if (!isDemoModeRef.current && lb?.enabled) {
+        void loadListenBrainzToken(platform).then(token => {
+          if (token) void submitListen(song, token, lb.serverUrl);
+        });
+      }
     },
   });
   listeningRef.current = listening;
@@ -1351,7 +1405,15 @@ export const StoreProvider: React.FC<{
     };
 
     const handlePlay = () => {
-      service.reportNowPlaying(queue[currentSongIndex].id);
+      const playingSong = queue[currentSongIndex];
+      if (!playingSong) return;
+      service.reportNowPlaying(playingSong.id);
+      const lb = listenBrainzRef.current;
+      if (!isDemoModeRef.current && lb?.enabled && lb.scrobbleNowPlaying) {
+        void loadListenBrainzToken(platform).then(token => {
+          if (token) void submitNowPlaying(playingSong, token, lb.serverUrl);
+        });
+      }
     };
 
     audio.addEventListener('timeupdate', handleTimeUpdate);
@@ -2099,7 +2161,7 @@ export const StoreProvider: React.FC<{
         { src: service.getCoverArtUrl(artId, 128), sizes: '128x128', type: 'image/jpeg' },
         { src: service.getCoverArtUrl(artId, 256), sizes: '256x256', type: 'image/jpeg' },
         { src: service.getCoverArtUrl(artId, 512), sizes: '512x512', type: 'image/jpeg' },
-      ]).then((artwork) => {
+      ], platform?.proxyImageUrl).then((artwork) => {
         const current = queue[currentSongIndexRef.current];
         if (!current || current.id !== song.id) return;
         navigator.mediaSession.metadata = new MediaMetadata({
@@ -2319,6 +2381,27 @@ export const StoreProvider: React.FC<{
     const newPl: IPlaylist = { ...playlist, id: `local-${Date.now()}-${Math.floor(Math.random() * 1000)}`, created: new Date().toISOString() };
     setPlaylists(prev => [...prev, newPl]);
   };
+  const importPlaylist = async (name: string, songs: ISong[], saveToServer: boolean): Promise<IPlaylist> => {
+    const trimmedName = name.trim() || 'Imported Playlist';
+    if (saveToServer && !isDemoMode && credentials) {
+      const created = await service.createServerPlaylist(trimmedName, songs.map(s => s.id));
+      if (created) {
+        setPlaylists(prev => [...prev.filter(p => p.id !== created.id), created]);
+        return created;
+      }
+    }
+    const localPlaylist: IPlaylist = {
+      id: `local-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+      name: trimmedName,
+      songCount: songs.length,
+      duration: songs.reduce((sum, s) => sum + (s.duration || 0), 0),
+      created: new Date().toISOString(),
+      coverArt: songs[0]?.coverArt || songs[0]?.id,
+      songs,
+    };
+    setPlaylists(prev => [...prev, localPlaylist]);
+    return localPlaylist;
+  };
   const deletePlaylist = (id: string) => {
     setPlaylists(prev => prev.filter(p => p.id !== id));
     if (currentView === 'PLAYLIST_DETAIL' && viewData === id) setView('PLAYLISTS');
@@ -2454,7 +2537,7 @@ export const StoreProvider: React.FC<{
   // Inline actions are recreated on every Store render; give consumers stable
   // identities that always call the latest closure (see storeSubscription.ts).
   const actions = useStableCallbacks({
-    addRadioStation, addSongToPlaylist, addToQueue, closePlaylistModal, closeSearchModal, connectToSubsonic, createPlaylist, deletePlaylist, deleteRadioStation, disconnect, enableDemoMode, nextSong, openPlaylistModal, openSearchModal, performSearch, playQueueIndex, playRadioStation, playSong, prevSong, reorderPlaylist, savePlaylist, stopRadio, toggleLike, togglePlay, toggleRadioPlay, toggleRepeat, updateRadioStation, updateSettings,
+    addRadioStation, addSongToPlaylist, addToQueue, closePlaylistModal, closeSearchModal, connectToSubsonic, createPlaylist, deletePlaylist, deleteRadioStation, disconnect, enableDemoMode, importPlaylist, nextSong, openPlaylistModal, openSearchModal, performSearch, playQueueIndex, playRadioStation, playSong, prevSong, reorderPlaylist, savePlaylist, stopRadio, toggleLike, togglePlay, toggleRadioPlay, toggleRepeat, updateRadioStation, updateSettings,
     setRepeatMode: (mode: RepeatMode) => { if (!djRef.current?.state.active) setRepeatMode(mode); },
   });
   const djView = useStableObject(dj);
@@ -2467,7 +2550,7 @@ export const StoreProvider: React.FC<{
     credentials, isDemoMode, isInitialized, settings, playlists, modalOpen, songToAddToPlaylist,
     playSong: actions.playSong, playRadioStation: actions.playRadioStation, toggleRadioPlay: actions.toggleRadioPlay, stopRadio: actions.stopRadio, setRadioPitch, togglePlay: actions.togglePlay, nextSong: actions.nextSong, prevSong: actions.prevSong, playQueueIndex: actions.playQueueIndex, setVolume, setPlaybackRate, setPitch, setPitchCorrection, setVisualizerMode, toggleRepeat: actions.toggleRepeat, toggleLike: actions.toggleLike,
     connectToSubsonic: actions.connectToSubsonic, disconnect: actions.disconnect, enableDemoMode: actions.enableDemoMode, addToQueue: actions.addToQueue, updateSettings: actions.updateSettings,
-    openPlaylistModal: actions.openPlaylistModal, closePlaylistModal: actions.closePlaylistModal, createPlaylist: actions.createPlaylist, savePlaylist: actions.savePlaylist, addSongToPlaylist: actions.addSongToPlaylist, deletePlaylist: actions.deletePlaylist, reorderPlaylist: actions.reorderPlaylist, addRadioStation: actions.addRadioStation, updateRadioStation: actions.updateRadioStation, deleteRadioStation: actions.deleteRadioStation,
+    openPlaylistModal: actions.openPlaylistModal, closePlaylistModal: actions.closePlaylistModal, createPlaylist: actions.createPlaylist, savePlaylist: actions.savePlaylist, importPlaylist: actions.importPlaylist, addSongToPlaylist: actions.addSongToPlaylist, deletePlaylist: actions.deletePlaylist, reorderPlaylist: actions.reorderPlaylist, addRadioStation: actions.addRadioStation, updateRadioStation: actions.updateRadioStation, deleteRadioStation: actions.deleteRadioStation,
     performSearch: actions.performSearch, searchResults, isSearching, lastSearchQuery, isSearchModalOpen, openSearchModal: actions.openSearchModal, closeSearchModal: actions.closeSearchModal,
     getMostPlayedSongs: getMostPlayedSnapshot, refreshMostPlayed, playInstantMix, history, service, audioRef, radioAudioRef, analyser, isZenMode, setZenMode,
     homeData, cachedArtists, refreshHomeData, refreshQuickPicks, refreshDiscovery, fetchArtists,

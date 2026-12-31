@@ -378,7 +378,7 @@ app.on('browser-window-created', (_event, win) => {
         // Segmented control: 36px segments, 4px apart.
         if (bounds.some(bound => bound.height < 35) || bounds.slice(1).some((bound, i) => bound.top === bounds[i].top && bound.left - bounds[i].right < 3))
           throw new Error('Settings section buttons are cramped');
-        const expected = { Connection: ['Server Connection'], Sound: ['Equalizer', 'Playback', 'ReplayGain'], Interface: ['Appearance', 'Player Display', 'Visualizer Style', 'Navigation Items', 'Keyboard Shortcuts'], Integrations: ['Stream Deck'], 'AI DJ': ['AI DJ'], Desktop: ['Desktop Integration', 'Updates'] };
+        const expected = { Connection: ['Server Connection'], Sound: ['Equalizer', 'Playback', 'ReplayGain'], Interface: ['Appearance', 'Player Display', 'Visualizer Style', 'Navigation Items', 'Keyboard Shortcuts'], Integrations: ['Stream Deck', 'ListenBrainz'], 'AI DJ': ['AI DJ'], Desktop: ['Desktop Integration', 'Updates'] };
         for (const button of buttons) {
           button.click();
           await new Promise(resolve => setTimeout(resolve, 50));

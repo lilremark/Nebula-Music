@@ -97,9 +97,12 @@ function RadioCardGroup<T extends string>({ label, value, options, onChange }: {
   );
 }
 
-const CardName: React.FC<{ name: string; checked: boolean }> = ({ name, checked }) => (
+const CardName: React.FC<{ name: string; checked: boolean; tag?: string }> = ({ name, checked, tag }) => (
   <span className="nebula-appearance-card-name">
-    <span>{name}</span>
+    <span className="flex items-center gap-1.5 min-w-0">
+      <span className="truncate">{name}</span>
+      {tag && <span className="nebula-appearance-tag shrink-0">{tag}</span>}
+    </span>
     {checked && <Check aria-hidden="true" />}
   </span>
 );
@@ -117,6 +120,7 @@ export const ThemePresetPicker: React.FC<{
     onChange={onChange}
     options={THEME_PRESETS.map(preset => {
       const chips = preset.id === 'default' ? [...preset.swatches[mode], accents[0]] : preset.swatches[mode];
+      const tag = preset.kind === 'animated' ? 'Live' : preset.kind === 'ascii' ? 'CRT' : undefined;
       return {
         value: preset.id,
         label: preset.name,
@@ -127,7 +131,7 @@ export const ThemePresetPicker: React.FC<{
             <span className="nebula-appearance-chips" aria-hidden="true">
               {chips.map((color, index) => <span key={index} style={{ background: color }} />)}
             </span>
-            <CardName name={preset.name} checked={checked} />
+            <CardName name={preset.name} checked={checked} tag={tag} />
           </>
         ),
       };

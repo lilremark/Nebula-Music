@@ -13,6 +13,31 @@ export const djPrepareSchema = z.object({
   voice: z.enum(['Michael', 'Heart']),
 });
 export type DjPrepareRequest = z.infer<typeof djPrepareSchema>;
+
+export const djCurateCandidateSchema = z.object({
+  id: z.string().check(z.minLength(1), z.maxLength(256)),
+  title: z.string().check(z.maxLength(200)),
+  artist: z.string().check(z.maxLength(200)),
+  genre: z.optional(z.string().check(z.maxLength(100))),
+  year: z.optional(z.number().check(z.minimum(1800), z.maximum(2150))),
+  novelty: z.optional(z.enum(['familiar', 'adjacent', 'fresh'])),
+});
+
+export const djCurateSchema = z.object({
+  kind: z.enum(['albums', 'tracks']),
+  goal: z.string().check(z.minLength(1), z.maxLength(400)),
+  taste: z.string().check(z.maxLength(800)),
+  limit: z.int().check(z.minimum(1), z.maximum(30)),
+  candidates: z.array(djCurateCandidateSchema).check(z.minLength(1), z.maxLength(40)),
+});
+
+export type DjCurateRequest = z.infer<typeof djCurateSchema>;
+export interface DjCurateResult {
+  selectedIds: string[];
+  usedModel: boolean;
+  error?: string;
+}
+
 export interface DjPreparedAudio { requestId: string; sessionId: string; text: string; wavBase64: string; fallback: boolean; error?: string }
 export interface DjReadiness { ready: boolean; error?: string }
 export interface DjModelStatus { phase: 'missing' | 'downloading' | 'installing' | 'ready' | 'error'; ready: boolean; received: number; total: number; file?: string; error?: string }
@@ -20,6 +45,7 @@ export interface LocalDjApi {
   readiness(): Promise<DjReadiness>;
   prepare(request: DjPrepareRequest): Promise<DjPreparedAudio>;
   preview(voice: 'Michael' | 'Heart'): Promise<DjPreparedAudio>;
+  curate?(request: DjCurateRequest): Promise<DjCurateResult>;
   cancel(): Promise<void>;
   modelsStatus(): Promise<DjModelStatus>;
   downloadModels(): Promise<DjModelStatus>;
@@ -59,4 +85,22 @@ export function parseLocalCommentary(body: unknown, allowed?: string[]): string 
   if (/<\/?think>|https?:|\{|\b(classic|legendary|influential|released|born|award|masterpiece)\b/i.test(text) || text.split(/(?<=[.!?])\s+/).length > 2) throw new Error('The local DJ returned unsuitable commentary.');
   if (allowed && !allowed.includes(text)) throw new Error('Commentary was not grounded in this set.');
   return text;
+}
+
+export function parseLocalCuration(body: unknown, allowedIds: readonly string[], limit: number): string[] {
+  const content = (body as { choices?: { message?: { content?: string } }[] })?.choices?.[0]?.message?.content;
+  if (typeof content !== 'string') throw new Error('The local model returned no curation.');
+  const parsed = JSON.parse(content) as { selectedIds?: unknown };
+  if (!Array.isArray(parsed?.selectedIds)) throw new Error('Invalid curation response.');
+  const allowedSet = new Set(allowedIds);
+  const seen = new Set<string>();
+  const valid: string[] = [];
+  for (const item of parsed.selectedIds) {
+    if (typeof item !== 'string' || !allowedSet.has(item) || seen.has(item)) continue;
+    seen.add(item);
+    valid.push(item);
+    if (valid.length >= limit) break;
+  }
+  if (valid.length === 0) throw new Error('No valid candidate IDs returned by local model.');
+  return valid;
 }

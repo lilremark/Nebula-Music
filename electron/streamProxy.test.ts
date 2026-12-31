@@ -136,4 +136,64 @@ describe('createStreamProxy', () => {
     const response = await handle(proxyUrl('https://music.example/rest/stream.view?id=1'));
     expect(response.status).toBe(502);
   });
+
+  it('forwards Accept and conditional cache headers and returns null body for 304', async () => {
+    const fetchImpl = vi.fn<StreamProxyFetch>().mockResolvedValue(
+      new Response(null, {
+        status: 304,
+        headers: {
+          etag: '"abc123"',
+          'cache-control': 'public, max-age=3600',
+          'last-modified': 'Wed, 21 Oct 2015 07:28:00 GMT',
+        },
+      }),
+    );
+    const { handle } = createStreamProxy({ fetchImpl, isTrustedTarget: trusted });
+
+    const request = new Request(proxyUrl('https://music.example/rest/getCoverArt.view?id=al-1'), {
+      headers: {
+        Accept: 'image/webp,image/*,*/*;q=0.8',
+        'If-None-Match': '"abc123"',
+      },
+    });
+    const response = await handle(request);
+
+    expect(response.status).toBe(304);
+    expect(response.headers.get('etag')).toBe('"abc123"');
+    expect(response.headers.get('cache-control')).toBe('public, max-age=3600');
+    expect(fetchImpl.mock.calls[0][1]!.headers!.get('If-None-Match')).toBe('"abc123"');
+    expect(fetchImpl.mock.calls[0][1]!.headers!.get('Accept')).toContain('image/webp');
+  });
+
+  it('sniffs safe raster image magic bytes when upstream sends application/octet-stream', async () => {
+    const pngBytes = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3, 4]);
+    const fetchImpl = vi.fn<StreamProxyFetch>().mockResolvedValue(
+      new Response(pngBytes, {
+        status: 200,
+        headers: { 'content-type': 'application/octet-stream' },
+      }),
+    );
+    const { handle } = createStreamProxy({ fetchImpl, isTrustedTarget: trusted });
+
+    const response = await handle(proxyUrl('https://music.example/rest/getCoverArt.view?id=al-1'));
+    expect(response.status).toBe(200);
+    expect(response.headers.get('content-type')).toBe('image/png');
+    expect(response.headers.get('x-content-type-options')).toBe('nosniff');
+    expect(new Uint8Array(await response.arrayBuffer())).toEqual(pngBytes);
+  });
+
+  it('never sniffs HTML or SVG from application/octet-stream', async () => {
+    const svgBytes = new TextEncoder().encode('<svg xmlns="http://www.w3.org/2000/svg"></svg>');
+    const fetchImpl = vi.fn<StreamProxyFetch>().mockResolvedValue(
+      new Response(svgBytes, {
+        status: 200,
+        headers: { 'content-type': 'application/octet-stream' },
+      }),
+    );
+    const { handle } = createStreamProxy({ fetchImpl, isTrustedTarget: trusted });
+
+    const response = await handle(proxyUrl('https://music.example/rest/getCoverArt.view?id=al-1'));
+    expect(response.headers.get('content-type')).toBe('application/octet-stream');
+    expect(response.headers.get('content-security-policy')).toContain("default-src 'none'; sandbox");
+  });
 });

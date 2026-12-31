@@ -23,14 +23,14 @@ export const PlaylistModal: React.FC = () => {
   };
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
+    <div className="fixed inset-0 z-[100] flex items-center justify-center px-4 pt-10 pb-6">
       <div className="nebula-modal-scrim animate-fade-in" onClick={closePlaylistModal} />
 
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="playlist-modal-title"
-        className="nebula-modal relative w-full max-w-md max-h-[calc(100dvh-2rem)] animate-scale-in"
+        className="nebula-modal relative w-full max-w-md max-h-[calc(100dvh-4.5rem)] animate-scale-in"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="nebula-modal-header">

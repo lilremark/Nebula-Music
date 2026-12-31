@@ -6,20 +6,22 @@ import { Tabs } from '../components/vendor/aceternity-tabs';
 import SpotlightCard from '../components/vendor/reactbits-spotlight-card';
 import { ISong, IAlbum } from '../types';
 import { Play, Plus, Clock, Flame, Compass, ListPlus, RefreshCw, ChevronLeft, ChevronRight, BarChart2 } from 'lucide-react';
+import { ArtworkImage } from '../components/ArtworkImage';
 
 // Album Card Component - Square, minimal rounding
-const AlbumCard: React.FC<{ album: IAlbum; onClick: () => void }> = ({ album, onClick }) => {
+const AlbumCard: React.FC<{ album: IAlbum; onClick: () => void; showReason?: boolean }> = ({ album, onClick, showReason = false }) => {
     const { service } = useStore();
 
     return (
         <div
-            className="group cursor-pointer"
+            className="group cursor-pointer min-w-0"
             onClick={onClick}
         >
-            <div className="relative aspect-square rounded-lg overflow-hidden bg-neutral-200 dark:bg-neutral-900 mb-3 shadow-lg">
-                <img
+            <div className="relative isolate aspect-square rounded-lg overflow-hidden bg-neutral-200 dark:bg-neutral-900 mb-3 shadow-lg">
+                <ArtworkImage
                     src={service.getCoverArtUrl(album.coverArt || album.id, 400)}
                     alt={album.name}
+                    fallbackIcon="disc"
                     className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
                     loading="lazy"
                 />
@@ -32,6 +34,9 @@ const AlbumCard: React.FC<{ album: IAlbum; onClick: () => void }> = ({ album, on
             </div>
             <h3 className="font-semibold text-neutral-900 dark:text-white text-sm truncate mb-1">{album.name}</h3>
             <p className="text-xs text-neutral-600 dark:text-white/70 truncate">{album.artist}</p>
+            {showReason && album.discoveryReason && (
+                <p className="text-[11px] text-primary/80 truncate mt-0.5">{album.discoveryReason}</p>
+            )}
         </div>
     );
 };
@@ -46,8 +51,9 @@ const SongCard: React.FC<{ song: ISong; songs: ISong[] }> = ({ song, songs }) =>
             className="nebula-quick-song group"
             spotlightColor="rgba(255, 255, 255, 0.16)"
         >
-            <img
+            <ArtworkImage
                 src={service.getCoverArtUrl(song.coverArt || song.id, 400)}
+                fallbackIcon="music"
                 className="nebula-quick-song-art"
                 alt=""
             />
@@ -127,31 +133,32 @@ const HeroSection: React.FC<{ songs: ISong[] }> = ({ songs }) => {
         <div data-nebula-home-hero className="relative rounded-lg overflow-hidden bg-neutral-100 dark:bg-neutral-900 mb-10">
             {/* Background */}
             <div className="absolute inset-0">
-                <img src={artUrl} className="w-full h-full object-cover opacity-30 blur-2xl scale-110" alt="" />
+                <ArtworkImage src={artUrl} fallbackIcon="none" className="w-full h-full object-cover opacity-30 blur-2xl scale-110" alt="" />
                 <div className="absolute inset-0 bg-gradient-to-r from-white/75 via-neutral-100/90 to-transparent dark:from-black dark:via-black/80" />
             </div>
 
             <div className="relative flex flex-col md:flex-row items-center gap-8 p-8 md:p-12">
                 {/* Album Art */}
                 <div
-                    className="shrink-0 w-48 h-48 md:w-64 md:h-64 rounded-lg overflow-hidden shadow-2xl cursor-pointer"
+                    className="shrink-0 w-48 h-48 md:w-64 md:h-64 rounded-lg overflow-hidden isolate shadow-2xl cursor-pointer"
                     onClick={() => { if (featured.albumId) setView('ALBUM_DETAIL', featured.albumId); }}
                 >
-                    <img src={artUrl} alt={featured.album} className="w-full h-full object-cover" />
+                    <ArtworkImage src={artUrl} alt={featured.album} fallbackIcon="disc" className="w-full h-full object-cover" />
                 </div>
 
                 {/* Info */}
-                <div className="flex-1 text-center md:text-left">
+                <div className="flex-1 min-w-0 text-center md:text-left">
                     <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded bg-primary/20 text-primary text-xs font-bold uppercase tracking-wider mb-4">
                         <Flame className="w-3 h-3 fill-current" /> Featured
                     </div>
                     <h2
-                        className="text-3xl md:text-5xl font-black text-neutral-900 dark:text-white mb-3 cursor-pointer hover:text-neutral-700 dark:hover:text-white/80 transition"
+                        className="text-3xl md:text-5xl font-black text-neutral-900 dark:text-white mb-3 cursor-pointer hover:text-neutral-700 dark:hover:text-white/80 transition line-clamp-2 break-words"
+                        title={featured.title}
                         onClick={() => { if (featured.albumId) setView('ALBUM_DETAIL', featured.albumId); }}
                     >
                         {featured.title}
                     </h2>
-                    <p className="text-lg text-neutral-600 dark:text-white/50 mb-6">
+                    <p className="text-lg text-neutral-600 dark:text-white/50 mb-6 truncate">
                         <span
                             className="hover:text-neutral-900 cursor-pointer transition dark:hover:text-white"
                             onClick={() => { if (featured.artistId) setView('ARTIST_DETAIL', featured.artistId); }}
@@ -216,14 +223,14 @@ const SongRow: React.FC<SongRowProps> = ({ song, onClick, getCoverArtUrl }) => (
         onClick={onClick}
         aria-label={`Play ${song.title} by ${song.artist}`}
     >
-        <div className="w-10 h-10 relative shrink-0">
-            <img
+        <div className="w-10 h-10 relative shrink-0 rounded overflow-hidden isolate">
+            <ArtworkImage
                 src={getCoverArtUrl(song.coverArt || song.id, 100)}
-                className="w-full h-full rounded object-cover bg-neutral-200 dark:bg-neutral-800"
-                onError={(e) => { (e.target as HTMLImageElement).src = 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMDAiIGhlaWdodD0iMTAwIiB2aWV3Qm94PSIwIDAgMTAwIDEwMCI+PHJlY3Qgd2lkdGg9IjEwMCIgaGVpZ2h0PSIxMDAiIGZpbGw9IiMzMzMiLz48L3N2Zz4=' }}
+                fallbackIcon="music"
+                className="w-full h-full object-cover bg-neutral-200 dark:bg-neutral-800"
                 alt=""
             />
-            <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 flex items-center justify-center transition">
+            <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 flex items-center justify-center transition pointer-events-none">
                 <Play className="w-4 h-4 text-white fill-white" />
             </div>
         </div>
@@ -385,7 +392,7 @@ export const HomeView: React.FC = () => {
             ) : (
                 <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4">
                     {exploreAlbums.slice(0, 6).map((album) => (
-                        <AlbumCard key={album.id} album={album} onClick={() => setView('ALBUM_DETAIL', album.id)} />
+                        <AlbumCard key={album.id} album={album} showReason onClick={() => setView('ALBUM_DETAIL', album.id)} />
                     ))}
                 </div>
             )}

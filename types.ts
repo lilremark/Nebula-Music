@@ -53,6 +53,7 @@ export interface IAlbum {
   genre?: string;
   songs?: ISong[]; // Extended for detail view
   starred?: boolean;
+  discoveryReason?: string;
   info?: {
     notes?: string;
     musicBrainzId?: string;
@@ -80,6 +81,7 @@ export interface IPlaylist {
   created: string;
   coverArt?: string;
   songs?: ISong[];
+  aiCurated?: boolean;
 }
 
 export interface IRadioStation {
@@ -151,6 +153,14 @@ export interface AutoEqProfileSelection {
 export type SidebarSectionId = 'discover' | 'library' | 'playlists';
 export type SidebarSectionState = Record<SidebarSectionId, boolean>;
 
+export interface ListenBrainzSettings {
+  enabled: boolean;
+  username: string;
+  serverUrl: string;
+  scrobbleNowPlaying: boolean;
+  useRecommendations: boolean;
+}
+
 export interface AppSettings {
   theme: {
     primaryColor: string; // hex
@@ -202,6 +212,7 @@ export interface AppSettings {
     enabled: boolean;
     port: number;
   };
+  listenBrainz: ListenBrainzSettings;
 }
 
 export type PlaybackMode = 'normal' | 'shuffle';

@@ -31,6 +31,7 @@ export const IPC = {
   },
   http: {
     fetchJson: 'nebula:http:fetch-json',
+    fetchText: 'nebula:http:fetch-text',
   },
   playback: {
     command: 'nebula:playback:command',
@@ -68,6 +69,7 @@ export const IPC = {
     readiness: 'nebula:aiDj:readiness',
     prepare: 'nebula:aiDj:prepare',
     preview: 'nebula:aiDj:preview',
+    curate: 'nebula:aiDj:curate',
     cancel: 'nebula:aiDj:cancel',
   },
 } as const;
